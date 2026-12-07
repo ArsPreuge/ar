@@ -154,6 +154,64 @@ video.addEventListener('pause', () => { buffering.hidden = true; });
 
 let mindar = null;
 
+/* ---------- Kamera: lepšie rozlíšenie a hlavný objektív ---------- */
+
+const RESOLUTIONS = { sd: [640, 480], hd: [1280, 720], fhd: [1920, 1080] };
+const cameraInfo = { label: '', size: '' };
+
+/** Hlavná zadná kamera. Virtuálne kamery (Dual/Triple) prepínajú objektívy a rozbíjajú sledovanie. */
+async function pickBackCamera() {
+	try {
+		const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.label);
+		const back = cams.filter((d) => /back|rear|environment|zadn|zadný|rück|arrière|trasera/i.test(d.label));
+		if (back.length < 2) return null;
+		const avoid = /ultra|wide.?angle|širok|dual|triple|duál|trojit|tele|macro|depth|hĺbk/i;
+		const main = back.filter((d) => !avoid.test(d.label));
+		// Android: „camera2 0, facing back“ je spravidla hlavný snímač.
+		main.sort((a, b) => (/\b0\b/.test(a.label) ? -1 : 0) - (/\b0\b/.test(b.label) ? -1 : 0));
+		return main[0] ? main[0].deviceId : null;
+	} catch (e) {
+		return null;
+	}
+}
+
+async function setupCamera() {
+	const [w, h] = RESOLUTIONS[cfg.camera] || RESOLUTIONS.hd;
+	const deviceId = await pickBackCamera();
+	const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+	// MindAR si kameru vyžiada sám a bez rozlíšenia (prehliadač dá často len 640×480). Doplníme požiadavky.
+	navigator.mediaDevices.getUserMedia = async (constraints) => {
+		if (!constraints || !constraints.video) return original(constraints);
+		const video = { ...(typeof constraints.video === 'object' ? constraints.video : {}) };
+		Object.assign(video, { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } });
+		if (deviceId && !video.deviceId) {
+			delete video.facingMode;
+			video.deviceId = { exact: deviceId };
+		}
+		let stream;
+		try {
+			stream = await original({ ...constraints, video });
+		} catch (err) {
+			stream = await original(constraints); // záložne pôvodná požiadavka
+		}
+		const track = stream.getVideoTracks()[0];
+		if (track) {
+			try {
+				const caps = track.getCapabilities ? track.getCapabilities() : {};
+				const advanced = [];
+				if (caps.focusMode && caps.focusMode.includes('continuous')) advanced.push({ focusMode: 'continuous' });
+				if (caps.exposureMode && caps.exposureMode.includes('continuous')) advanced.push({ exposureMode: 'continuous' });
+				if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes('continuous')) advanced.push({ whiteBalanceMode: 'continuous' });
+				if (advanced.length) await track.applyConstraints({ advanced });
+			} catch (e) { /* nepodporované – nevadí */ }
+			const st = track.getSettings ? track.getSettings() : {};
+			cameraInfo.label = track.label || '';
+			cameraInfo.size = st.width ? `${st.width}×${st.height}` : '';
+		}
+		return stream;
+	};
+}
+
 /*
  * Stabilizácia polohy diela (One Euro filter). Vlastný filter namiesto vstavaného v MindAR,
  * lebo ten filtruje posun aj otočenie rovnakými číslami, hoci majú úplne iné jednotky –
@@ -199,6 +257,7 @@ async function start() {
 		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
 		const test = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
 		test.getTracks().forEach((t) => t.stop());
+		await setupCamera();
 	} catch (err) {
 		fail(cameraError(err));
 		return;
@@ -387,7 +446,7 @@ function tuningPanel() {
 	});
 	let last = trackUpdates;
 	setInterval(() => {
-		box.querySelector('[data-fps]').textContent = `Rozpoznávanie: ${trackUpdates - last} snímok/s (pod 15 už video viditeľne poskakuje)`;
+		box.querySelector('[data-fps]').textContent = `Rozpoznávanie: ${trackUpdates - last} snímok/s (pod 15 už video viditeľne poskakuje) · kamera ${cameraInfo.size} ${cameraInfo.label}`;
 		last = trackUpdates;
 	}, 1000);
 }

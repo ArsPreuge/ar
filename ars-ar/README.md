@@ -47,6 +47,10 @@ Zmeny v editore sa uložia tlačidlom **Aktualizovať**. Rozpoznávanie netreba 
 - **Nastavenia → Sledovanie diela**: Pevné / Vyvážené (odporúčané) / Plynulé / Vlastné.
 - **Ladenie priamo pri diele**: otvor `tvojweb.sk/ar/?ladenie=1`. Zobrazia sa dva posuvníky (Pokoj, Reakcia na pohyb), ktoré menia správanie naživo, a počet rozpoznaných snímok za sekundu. Nájdené hodnoty zadaj do Nastavení ako Vlastné.
 
+## Kvalita kamery
+
+Prehliadač dáva stránke surový obraz z kamery, nie spracovaný obraz ako aplikácia Fotoaparát (bez HDR, nočného režimu, doostrovania). Plugin si preto vyžiada HD rozlíšenie, hlavný zadný objektív (nie širokouhlý ani virtuálny, ktorý prepína objektívy) a súvislé ostrenie, kde to prehliadač dovolí. Nastavenia → Kvalita kamery: Základná / HD / Full HD.
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).

@@ -19,6 +19,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
 		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
 		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth', 'custom' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'balanced',
+		'camera'      => in_array( $_POST['camera'] ?? '', array( 'sd', 'hd', 'fhd' ), true ) ? sanitize_key( $_POST['camera'] ) : 'hd',
 		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
 		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
 	);
@@ -92,6 +93,13 @@ function ars_ar_render_settings_page() {
 							<p>Vlastné: pokoj <input type="number" step="0.05" min="0.01" max="10" name="track_cutoff" value="<?php echo esc_attr( $s['track_cutoff'] ); ?>" class="small-text">
 								reakcia <input type="number" step="0.1" min="0" max="50" name="track_beta" value="<?php echo esc_attr( $s['track_beta'] ); ?>" class="small-text"></p>
 							<p class="description">Vyladiť sa to dá priamo pri diele: otvor <a href="<?php echo esc_url( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?>" target="_blank"><?php echo esc_html( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?></a> – zobrazia sa posuvníky, ktoré menia správanie naživo.</p></td></tr>
+						<tr><th><label for="ars-camera">Kvalita kamery</label></th>
+							<td><select id="ars-camera" name="camera">
+								<option value="sd" <?php selected( $s['camera'], 'sd' ); ?>>Základná 640×480 – najrýchlejšia, pre staršie mobily</option>
+								<option value="hd" <?php selected( $s['camera'], 'hd' ); ?>>HD 1280×720 (odporúčané)</option>
+								<option value="fhd" <?php selected( $s['camera'], 'fhd' ); ?>>Full HD 1920×1080 – najostrejší obraz, viac zaťaží mobil</option>
+							</select>
+							<p class="description">Vyššie rozlíšenie = ostrejší obraz aj presnejšie sledovanie, ale rozpoznávanie spracúva viac bodov. Ak v režime ladenia klesne pod 15 snímok/s, zvoľ nižšie.</p></td></tr>
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>

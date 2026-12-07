@@ -13,6 +13,7 @@ function ars_ar_defaults() {
 		'skip_admins'  => 1,
 		'sound'        => 1,
 		'tracking'     => 'balanced',
+		'camera'       => 'hd',
 		'track_cutoff' => 1,
 		'track_beta'   => 2,
 	);

@@ -55,6 +55,7 @@ function ars_ar_viewer_config() {
 		'works'   => $works,
 		'sound'   => (bool) $s['sound'],
 		'tracking' => ars_ar_tracking_params(),
+		'camera'   => $s['camera'],
 		'track'   => ! ( $s['skip_admins'] && current_user_can( 'edit_posts' ) ),
 		'api'     => esc_url_raw( rest_url( 'ars-ar/v1/e' ) ),
 	);
