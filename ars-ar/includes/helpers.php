@@ -16,6 +16,7 @@ function ars_ar_defaults() {
 		'camera'       => 'hd',
 		'track_cutoff' => 1,
 		'track_beta'   => 2,
+		'track_snap'   => 150,
 	);
 }
 
@@ -73,12 +74,12 @@ function ars_ar_format_duration( $seconds ) {
 function ars_ar_tracking_params() {
 	$s       = ars_ar_settings();
 	$presets = array(
-		'tight'    => array( 'minCutoff' => 3, 'beta' => 6 ),
-		'balanced' => array( 'minCutoff' => 1, 'beta' => 2 ),
-		'smooth'   => array( 'minCutoff' => 0.3, 'beta' => 0.8 ),
+		'tight'    => array( 'minCutoff' => 3, 'beta' => 6, 'snap' => 300 ),
+		'balanced' => array( 'minCutoff' => 1, 'beta' => 2, 'snap' => 150 ),
+		'smooth'   => array( 'minCutoff' => 0.4, 'beta' => 1, 'snap' => 60 ),
 	);
 	if ( 'custom' === $s['tracking'] ) {
-		return array( 'minCutoff' => (float) $s['track_cutoff'], 'beta' => (float) $s['track_beta'] );
+		return array( 'minCutoff' => (float) $s['track_cutoff'], 'beta' => (float) $s['track_beta'], 'snap' => (float) $s['track_snap'] );
 	}
 	return $presets[ $s['tracking'] ] ?? $presets['balanced'];
 }

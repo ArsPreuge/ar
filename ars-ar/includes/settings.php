@@ -22,6 +22,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'camera'      => in_array( $_POST['camera'] ?? '', array( 'sd', 'hd', 'fhd' ), true ) ? sanitize_key( $_POST['camera'] ) : 'hd',
 		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
 		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
+		'track_snap'   => max( 0, min( 1000, (float) ( $_POST['track_snap'] ?? 150 ) ) ),
 	);
 	update_option( 'ars_ar_settings', $new );
 	if ( $old['slug'] !== $new['slug'] ) {
@@ -91,7 +92,8 @@ function ars_ar_render_settings_page() {
 								<option value="custom" <?php selected( $s['tracking'], 'custom' ); ?>>Vlastné</option>
 							</select>
 							<p>Vlastné: pokoj <input type="number" step="0.05" min="0.01" max="10" name="track_cutoff" value="<?php echo esc_attr( $s['track_cutoff'] ); ?>" class="small-text">
-								reakcia <input type="number" step="0.1" min="0" max="50" name="track_beta" value="<?php echo esc_attr( $s['track_beta'] ); ?>" class="small-text"></p>
+								reakcia <input type="number" step="0.1" min="0" max="50" name="track_beta" value="<?php echo esc_attr( $s['track_beta'] ); ?>" class="small-text">
+								dorovnanie <input type="number" step="10" min="0" max="1000" name="track_snap" value="<?php echo esc_attr( $s['track_snap'] ); ?>" class="small-text"></p>
 							<p class="description">Vyladiť sa to dá priamo pri diele: otvor <a href="<?php echo esc_url( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?>" target="_blank"><?php echo esc_html( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?></a> – zobrazia sa posuvníky, ktoré menia správanie naživo.</p></td></tr>
 						<tr><th><label for="ars-camera">Kvalita kamery</label></th>
 							<td><select id="ars-camera" name="camera">

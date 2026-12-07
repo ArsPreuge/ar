@@ -218,7 +218,9 @@ async function setupCamera() {
  * buď sa preto video chvelo, alebo zaostávalo. Tu sa posun (v šírkach diela) a otočenie
  * filtrujú zvlášť. minCutoff = pokoj (nižšie = menej chvenia), beta = reakcia na pohyb (vyššie = menšie oneskorenie).
  */
-const tuning = { minCutoff: 1, beta: 2, ...(cfg.tracking || {}) };
+const tuning = { minCutoff: 1, beta: 2, snap: 150, ...(cfg.tracking || {}) };
+// Rozpoznávanie spracúva obraz najviac v tomto rozlíšení (dlhšia strana), zobrazuje sa v plnom.
+window.ARS_AR_PROC = parseInt(new URLSearchParams(location.search).get('spracovanie'), 10) || cfg.proc || 800;
 
 class OneEuro {
 	constructor(size) { this.size = size; this.reset(); }
@@ -233,14 +235,18 @@ class OneEuro {
 		}
 		const dt = Math.max(1e-3, t - this.t);
 		this.t = t;
-		const ad = OneEuro.alpha(dt, 1);
+		const ad = OneEuro.alpha(dt, 4);
 		let speed = 0;
+		let err = 0;
 		for (let i = 0; i < this.size; i++) {
-			this.dx[i] += ad * ((values[i] - this.x[i]) / dt - this.dx[i]);
+			const d = values[i] - this.x[i];
+			this.dx[i] += ad * (d / dt - this.dx[i]);
 			speed += this.dx[i] * this.dx[i];
+			err += d * d;
 		}
 		// Jedna spoločná rýchlosť pre celý vektor, aby sa osi nerozchádzali.
-		const a = OneEuro.alpha(dt, tuning.minCutoff + tuning.beta * Math.sqrt(speed));
+		// „snap“: veľký rozdiel medzi meraním a zobrazením (skutočný pohyb, nie šum) sa dorovná hneď.
+		const a = OneEuro.alpha(dt, tuning.minCutoff + tuning.beta * Math.sqrt(speed) + tuning.snap * Math.sqrt(err));
 		for (let i = 0; i < this.size; i++) this.x[i] += a * (values[i] - this.x[i]);
 		return this.x;
 	}
@@ -432,6 +438,8 @@ function tuningPanel() {
 			<input type="range" min="0.05" max="5" step="0.05" data-t="minCutoff"></label>
 		<label>Reakcia na pohyb (→ menšie oneskorenie) <output data-o="beta"></output>
 			<input type="range" min="0" max="20" step="0.1" data-t="beta"></label>
+		<label>Dorovnanie po pohybe (→ rýchlejšie) <output data-o="snap"></output>
+			<input type="range" min="0" max="500" step="10" data-t="snap"></label>
 		<p data-fps></p>
 		<p class="tuning__note">Nájdené hodnoty zadaj v adminovi: AR Galéria → Nastavenia → Sledovanie diela → Vlastné.</p>`;
 	document.body.appendChild(box);

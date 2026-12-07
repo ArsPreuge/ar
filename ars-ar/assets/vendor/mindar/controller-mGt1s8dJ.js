@@ -55141,7 +55141,7 @@ class FY {
       let i = this.context.canvas.width / 2, a = this.context.canvas.height / 2, l = 90;
       e.save(), e.translate(i, a), e.rotate(l * Math.PI / 180), e.drawImage(t, -t.width / 2, -t.height / 2), e.restore();
     } else
-      this.context.drawImage(t, 0, 0, t.width, t.height);
+      this.context.drawImage(t, 0, 0, this.context.canvas.width, this.context.canvas.height); // ARS: zmenšený vstup
     const o = ps();
     return o.gpgpu.uploadPixelDataToTexture(o.getTexture(this.tempPixelHandle.dataId), this.context.canvas), this._compileAndRun(this.program, [this.tempPixelHandle]);
   }

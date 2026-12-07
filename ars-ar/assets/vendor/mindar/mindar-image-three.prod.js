@@ -13628,8 +13628,9 @@ class Zb {
     return new Promise(async (e, t) => {
       const a = this.video;
       this.container, this.controller = new Fd({
-        inputWidth: a.videoWidth,
-        inputHeight: a.videoHeight,
+        // ARS: rozpoznávanie beží v nižšom rozlíšení ako zobrazenie (rýchlejšie znovunájdenie diela).
+        inputWidth: Math.round(a.videoWidth * Math.min(1, (window.ARS_AR_PROC || 1e9) / Math.max(a.videoWidth, a.videoHeight))),
+        inputHeight: Math.round(a.videoHeight * Math.min(1, (window.ARS_AR_PROC || 1e9) / Math.max(a.videoWidth, a.videoHeight))),
         filterMinCF: this.filterMinCF,
         filterBeta: this.filterBeta,
         warmupTolerance: this.warmupTolerance,
@@ -13673,8 +13674,7 @@ class Zb {
     const l = n.videoWidth / n.videoHeight, p = r.clientWidth / r.clientHeight;
     l > p ? (o = r.clientHeight, u = o * l) : (u = r.clientWidth, o = u / l);
     const m = this.controller.getProjectionMatrix(), c = this.controller.inputWidth / this.controller.inputHeight;
-    let d;
-    c > p ? d = this.video.width / this.controller.inputWidth : d = this.video.height / this.controller.inputHeight;
+    const d = 1; // ARS: vstup môže byť zmenšený, zorný uhol od toho nezávisí
     let h, N;
     c > p ? (h = r.clientHeight, h *= d) : (N = r.clientWidth, h = N / this.controller.inputWidth * this.controller.inputHeight, h *= d);
     let g = r.clientHeight / h;

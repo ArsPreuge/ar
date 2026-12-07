@@ -45,7 +45,7 @@ Zmeny v editore sa uložia tlačidlom **Aktualizovať**. Rozpoznávanie netreba 
 
 - **Kvalita fotky**: po aktualizácii rozpoznávania sa pri každom diele ukáže „fotka: výborná / priemerná / slabá“. Slabá fotka má málo bodov, ktoré sa dajú sledovať, a video sa na nej chveje a „pláva“. Je to najčastejšia príčina.
 - **Nastavenia → Sledovanie diela**: Pevné / Vyvážené (odporúčané) / Plynulé / Vlastné.
-- **Ladenie priamo pri diele**: otvor `tvojweb.sk/ar/?ladenie=1`. Zobrazia sa dva posuvníky (Pokoj, Reakcia na pohyb), ktoré menia správanie naživo, a počet rozpoznaných snímok za sekundu. Nájdené hodnoty zadaj do Nastavení ako Vlastné.
+- **Ladenie priamo pri diele**: otvor `tvojweb.sk/ar/?ladenie=1`. Zobrazia sa dva posuvníky (Pokoj, Reakcia na pohyb), ktoré menia správanie naživo, a počet rozpoznaných snímok za sekundu. Tretí posuvník „Dorovnanie po pohybe“ určuje, ako rýchlo video dobehne dielo po väčšom pohybe. Parameter `?spracovanie=640` (alebo 480, 960) skúša, v akom rozlíšení beží rozpoznávanie (predvolene 800 px na dlhšej strane, zobrazenie ostáva v plnom rozlíšení). Nájdené hodnoty zadaj do Nastavení ako Vlastné.
 
 ## Kvalita kamery
 
@@ -84,6 +84,7 @@ Neukladajú sa IP adresy ani cookies. Návšteva sa počíta podľa náhodného 
 
 ## Technicky
 
+- MindAR je mierne upravený (označené `ARS:`): rozpoznávanie môže bežať v nižšom rozlíšení ako zobrazenie kamery.
 - Rozpoznávanie: [MindAR](https://github.com/hiukim/mind-ar-js) 1.2.5 (MIT), 3D: three.js r150 vrátane OrbitControls a TransformControls (MIT). Všetko je pribalené v pluginu, nič sa nenačítava z cudzích serverov.
 - Diela: vlastný typ príspevku `ars_ar_work`. Súbor rozpoznávania: `wp-content/uploads/ars-ar/`. Štatistiky: tabuľka `{prefix}ars_ar_events`.
 - Udalosti sa posielajú na `/wp-json/ars-ar/v1/e`.
