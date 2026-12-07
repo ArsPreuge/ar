@@ -12,6 +12,7 @@ function ars_ar_defaults() {
 		'accent'       => '#ff5a36',
 		'skip_admins'  => 1,
 		'sound'        => 1,
+		'tracking'     => 'tight',
 	);
 }
 

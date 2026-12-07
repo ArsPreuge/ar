@@ -18,6 +18,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'accent'      => sanitize_hex_color( wp_unslash( $_POST['accent'] ?? '' ) ) ?: '#ff5a36',
 		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
 		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
+		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'tight',
 	);
 	update_option( 'ars_ar_settings', $new );
 	if ( $old['slug'] !== $new['slug'] ) {
@@ -79,6 +80,13 @@ function ars_ar_render_settings_page() {
 							<td><input id="ars-accent" type="color" name="accent" value="<?php echo esc_attr( $s['accent'] ); ?>"></td></tr>
 						<tr><th>Zvuk</th>
 							<td><label><input type="checkbox" name="sound" value="1" <?php checked( $s['sound'] ); ?>> Prehrávať videá so zvukom (divák ho vie vypnúť)</label></td></tr>
+						<tr><th><label for="ars-tracking">Sledovanie diela</label></th>
+							<td><select id="ars-tracking" name="tracking">
+								<option value="tight" <?php selected( $s['tracking'], 'tight' ); ?>>Pevné – video sa drží diela okamžite (odporúčané)</option>
+								<option value="balanced" <?php selected( $s['tracking'], 'balanced' ); ?>>Vyvážené – menej chvenia, mierne oneskorenie</option>
+								<option value="smooth" <?php selected( $s['tracking'], 'smooth' ); ?>>Plynulé – bez chvenia, ale video za pohybom zaostáva</option>
+							</select>
+							<p class="description">Ak sa video na diele chveje, skús „Vyvážené“. Ak pri pohybe mobilu zaostáva, vráť „Pevné“.</p></td></tr>
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>

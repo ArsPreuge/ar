@@ -154,6 +154,12 @@ video.addEventListener('pause', () => { buffering.hidden = true; });
 
 let mindar = null;
 
+const TRACKING = {
+	tight: { filterMinCF: 0.001, filterBeta: 1000 },  // predvolené hodnoty MindAR
+	balanced: { filterMinCF: 0.0005, filterBeta: 50 },
+	smooth: { filterMinCF: 0.0001, filterBeta: 5 },
+};
+
 async function start() {
 	show('loading');
 	unlockVideo();
@@ -176,8 +182,8 @@ async function start() {
 			uiLoading: 'no',
 			uiScanning: 'no',
 			uiError: 'no',
-			filterMinCF: 0.0001,
-			filterBeta: 0.001,
+			// One Euro filter: vyššia beta = menšie oneskorenie pri pohybe, nižšie minCF = menej chvenia v pokoji.
+			...(TRACKING[cfg.tracking] || TRACKING.tight),
 			warmupTolerance: 3,
 			missTolerance: 8,
 		});
