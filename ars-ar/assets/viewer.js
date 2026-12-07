@@ -455,7 +455,7 @@ async function start8w() {
 				inner.add(plane);
 				holder.add(inner);
 				scene.add(holder);
-				holders['w' + index] = { holder, plane, index };
+				holders['w' + index] = { holder, plane, index, pos: new OneEuro(3), rot: new OneEuro(4), q: new THREE.Quaternion() };
 			});
 			show('scan');
 			if (!started8w) {
@@ -482,8 +482,22 @@ async function start8w() {
 		const h = holders[detail.name];
 		if (!h) return;
 		trackUpdates++;
-		h.holder.position.copy(detail.position);
-		h.holder.quaternion.copy(detail.rotation);
+		if (found || !h.holder.visible) {
+			h.pos.reset();
+			h.rot.reset();
+			h.q.set(0, 0, 0, 1);
+		}
+		// Jemné vyhladenie (rovnaký filter ako pri MindAR, nastaviteľný v ?ladenie=1). Poloha v šírkach diela.
+		const unit = detail.scale || 1;
+		const p = detail.position;
+		const r = detail.rotation;
+		const sign = h.q.x * r.x + h.q.y * r.y + h.q.z * r.z + h.q.w * r.w < 0 ? -1 : 1;
+		const t = performance.now() / 1000;
+		const fp = h.pos.filter([p.x / unit, p.y / unit, p.z / unit], t);
+		const fq = h.rot.filter([r.x * sign, r.y * sign, r.z * sign, r.w * sign], t);
+		h.holder.position.set(fp[0] * unit, fp[1] * unit, fp[2] * unit);
+		h.holder.quaternion.set(fq[0], fq[1], fq[2], fq[3]).normalize();
+		h.q.copy(h.holder.quaternion);
 		h.holder.scale.setScalar(detail.scale);
 		h.holder.visible = true;
 		if (found && current !== h.index) onFound(h.index, h.plane);
