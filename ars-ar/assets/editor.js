@@ -411,6 +411,9 @@ function init(root) {
 		tc.visible = view !== 'preview';
 		lastScale = videoMesh.scale.clone();
 		message('');
+		if (Math.max(video.videoWidth, video.videoHeight) > 1920) {
+			message(`Video má ${video.videoWidth}×${video.videoHeight} px. Na mobile ho to zbytočne spomalí – stačí 1280×720, najviac 1920×1080.`);
+		}
 		refresh();
 	});
 	video.addEventListener('error', () => {

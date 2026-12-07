@@ -154,6 +154,59 @@ video.addEventListener('pause', () => { buffering.hidden = true; });
 
 let mindar = null;
 
+/*
+ * Synchronizácia pozadia: rozpoznanie snímky trvá ~0,1–0,3 s. Kým je hotové, živý obraz z kamery
+ * je už inde, a preto video na diele „dobieha“. Počas sledovania preto ukazujeme presne tú snímku,
+ * z ktorej sa poloha vypočítala – obraz aj video sú vždy spolu (celé o zlomok sekundy oneskorené).
+ */
+const bgSync = { show() {}, hide() {} };
+
+function syncBackground() {
+	const live = mindar.video;
+	const loader = mindar.controller && mindar.controller.inputLoader;
+	if (!live || !loader || !loader.loadInput) return;
+	const make = () => {
+		const c = document.createElement('canvas');
+		c.style.position = 'absolute';
+		c.style.zIndex = '-1';
+		c.style.visibility = 'hidden';
+		c.style.pointerEvents = 'none';
+		live.parentNode.insertBefore(c, live.nextSibling);
+		return c;
+	};
+	const canvases = [make(), make()];
+	let pending = 0; // do tohto plátna sa kreslí práve spracúvaná snímka
+	let shown = -1;
+	let active = false;
+	const original = loader.loadInput.bind(loader);
+	loader.loadInput = (input) => {
+		const c = canvases[pending];
+		const w = live.videoWidth;
+		const h = live.videoHeight;
+		if (w && h) {
+			if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+			c.getContext('2d').drawImage(live, 0, 0, w, h);
+		}
+		return original(input);
+	};
+	bgSync.show = () => {
+		// Snímka, z ktorej je táto poloha, je v „pending“ – zobrazíme ju a ďalšia sa kreslí do druhého plátna.
+		const c = canvases[pending];
+		['top', 'left', 'width', 'height'].forEach((k) => { c.style[k] = live.style[k]; });
+		c.style.visibility = 'visible';
+		if (shown >= 0 && shown !== pending) canvases[shown].style.visibility = 'hidden';
+		shown = pending;
+		pending = 1 - pending;
+		active = true;
+	};
+	bgSync.hide = () => {
+		if (!active) return;
+		canvases.forEach((c) => { c.style.visibility = 'hidden'; });
+		shown = -1;
+		active = false;
+	};
+}
+
 /* ---------- Kamera: lepšie rozlíšenie a hlavný objektív ---------- */
 
 const RESOLUTIONS = { sd: [640, 480], hd: [1280, 720], fhd: [1920, 1080] };
@@ -220,7 +273,7 @@ async function setupCamera() {
  */
 const tuning = { minCutoff: 1, beta: 2, snap: 150, ...(cfg.tracking || {}) };
 // Rozpoznávanie spracúva obraz najviac v tomto rozlíšení (dlhšia strana), zobrazuje sa v plnom.
-window.ARS_AR_PROC = parseInt(new URLSearchParams(location.search).get('spracovanie'), 10) || cfg.proc || 800;
+window.ARS_AR_PROC = Math.max(320, parseInt(new URLSearchParams(location.search).get('spracovanie'), 10) || cfg.proc || 800);
 
 class OneEuro {
 	constructor(size) { this.size = size; this.reset(); }
@@ -318,7 +371,15 @@ async function start() {
 		const q = new THREE.Quaternion();
 		const sc3 = new THREE.Vector3();
 		const qPrev = new THREE.Quaternion();
+		const lastRaw = new THREE.Matrix4();
 		anchor.onTargetUpdate = () => {
+			if (anchor.group.visible) {
+				// Nová poloha → ukáž snímku, z ktorej vznikla. Rovnaká poloha = dielo sa práve
+				// nenašlo (MindAR drží starú) → živý obraz, nech kamera nezamrzne.
+				if (!anchor.group.matrix.equals(lastRaw)) bgSync.show();
+				else bgSync.hide();
+				lastRaw.copy(anchor.group.matrix);
+			}
 			holder.visible = anchor.group.visible;
 			if (!anchor.group.visible) return;
 			trackUpdates++;
@@ -347,6 +408,7 @@ async function start() {
 		};
 		anchor.onTargetLost = () => {
 			holder.visible = false;
+			bgSync.hide();
 			stopWork();
 			current = null;
 			document.body.classList.remove('is-tracking');
@@ -361,6 +423,8 @@ async function start() {
 		fail(cameraError(err));
 		return;
 	}
+
+	if (new URLSearchParams(location.search).get('sync') !== '0') syncBackground();
 
 	track('start');
 	show('scan');
