@@ -1,0 +1,91 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+add_action( 'admin_post_ars_ar_settings', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Nemáš oprávnenie.' );
+	}
+	check_admin_referer( 'ars_ar_settings' );
+	$old  = ars_ar_settings();
+	$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) );
+	$new  = array(
+		'slug'        => $slug ? $slug : 'ar',
+		'title'       => sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ),
+		'intro'       => sanitize_textarea_field( wp_unslash( $_POST['intro'] ?? '' ) ),
+		'button'      => sanitize_text_field( wp_unslash( $_POST['button'] ?? '' ) ),
+		'accent'      => sanitize_hex_color( wp_unslash( $_POST['accent'] ?? '' ) ) ?: '#ff5a36',
+		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
+		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
+	);
+	update_option( 'ars_ar_settings', $new );
+	if ( $old['slug'] !== $new['slug'] ) {
+		ars_ar_add_rewrite();
+		flush_rewrite_rules();
+	}
+	wp_safe_redirect( admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-settings&saved=1' ) );
+	exit;
+} );
+
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( 'ars_ar_work_page_ars-ar-settings' !== $hook ) {
+		return;
+	}
+	wp_enqueue_script( 'ars-ar-qrcode', ARS_AR_URL . 'assets/vendor/qrcode.js', array(), '1.4.4', true );
+	wp_enqueue_script( 'ars-ar-qr', ARS_AR_URL . 'assets/qr.js', array( 'ars-ar-qrcode' ), ARS_AR_VERSION, true );
+} );
+
+function ars_ar_render_settings_page() {
+	$s   = ars_ar_settings();
+	$url = ars_ar_page_url();
+	?>
+	<div class="wrap ars-ar-wrap">
+		<h1>Nastavenia a QR kód</h1>
+		<?php if ( ! empty( $_GET['saved'] ) ) : ?>
+			<div class="notice notice-success is-dismissible"><p>Uložené.</p></div>
+		<?php endif; ?>
+		<?php if ( ! is_ssl() && strpos( home_url(), 'https://' ) !== 0 ) : ?>
+			<div class="notice notice-error"><p><strong>Web nebeží na HTTPS.</strong> Prehliadače v mobile bez HTTPS nepovolia kameru, takže AR nebude fungovať.</p></div>
+		<?php endif; ?>
+
+		<div class="ars-ar-panels">
+			<section class="ars-ar-card">
+				<h2>Adresa pre divákov</h2>
+				<p><a href="<?php echo esc_url( $url ); ?>" target="_blank" class="ars-ar-url"><?php echo esc_html( $url ); ?></a></p>
+				<div id="ars-ar-qr" data-url="<?php echo esc_attr( $url ); ?>"></div>
+				<p>
+					<button type="button" class="button" data-qr-download="svg">Stiahnuť SVG (na tlač)</button>
+					<button type="button" class="button" data-qr-download="png">Stiahnuť PNG</button>
+				</p>
+				<p class="description">Jeden QR kód pre všetky diela. Môžeš ho dať na plagát, tabuľku pri diele aj do bulletinu.</p>
+			</section>
+
+			<section class="ars-ar-card">
+				<h2>Úvodná obrazovka</h2>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="ars_ar_settings">
+					<?php wp_nonce_field( 'ars_ar_settings' ); ?>
+					<table class="form-table" role="presentation">
+						<tr><th><label for="ars-slug">Adresa</label></th>
+							<td><code><?php echo esc_html( home_url( '/' ) ); ?></code><input id="ars-slug" name="slug" value="<?php echo esc_attr( $s['slug'] ); ?>" class="small-text" style="width:10em"></td></tr>
+						<tr><th><label for="ars-title">Nadpis</label></th>
+							<td><input id="ars-title" name="title" value="<?php echo esc_attr( $s['title'] ); ?>" class="regular-text"></td></tr>
+						<tr><th><label for="ars-intro">Úvodný text</label></th>
+							<td><textarea id="ars-intro" name="intro" rows="3" class="large-text"><?php echo esc_textarea( $s['intro'] ); ?></textarea></td></tr>
+						<tr><th><label for="ars-button">Tlačidlo</label></th>
+							<td><input id="ars-button" name="button" value="<?php echo esc_attr( $s['button'] ); ?>" class="regular-text"></td></tr>
+						<tr><th><label for="ars-accent">Farba</label></th>
+							<td><input id="ars-accent" type="color" name="accent" value="<?php echo esc_attr( $s['accent'] ); ?>"></td></tr>
+						<tr><th>Zvuk</th>
+							<td><label><input type="checkbox" name="sound" value="1" <?php checked( $s['sound'] ); ?>> Prehrávať videá so zvukom (divák ho vie vypnúť)</label></td></tr>
+						<tr><th>Štatistiky</th>
+							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
+					</table>
+					<?php submit_button( 'Uložiť' ); ?>
+				</form>
+			</section>
+		</div>
+	</div>
+	<?php
+}

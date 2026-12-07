@@ -1,0 +1,58 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ars_ar_add_rewrite() {
+	$slug = trim( ars_ar_setting( 'slug' ), '/' );
+	add_rewrite_rule( '^' . preg_quote( $slug, '/' ) . '/?$', 'index.php?ars_ar=1', 'top' );
+}
+add_action( 'init', 'ars_ar_add_rewrite' );
+
+add_filter( 'query_vars', function ( $vars ) {
+	$vars[] = 'ars_ar';
+	return $vars;
+} );
+
+add_action( 'template_redirect', function () {
+	if ( ! get_query_var( 'ars_ar' ) ) {
+		return;
+	}
+	nocache_headers();
+	status_header( 200 );
+	include ARS_AR_DIR . 'templates/viewer.php';
+	exit;
+} );
+
+/** Konfigurácia pre prehrávač: poradie diel musí sedieť s poradím v súbore rozpoznávania. */
+function ars_ar_viewer_config() {
+	$works = array();
+	foreach ( ars_ar_compiled_ids() as $index => $id ) {
+		$works[] = null;
+		if ( get_post_status( $id ) !== 'publish' ) {
+			continue;
+		}
+		$w = ars_ar_get_work( $id );
+		if ( ! $w['active'] || ! $w['video'] || ! $w['target_id'] ) {
+			continue;
+		}
+		$img = ars_ar_target_image( $w['target_id'] );
+		$works[ $index ] = array(
+			'id'       => $w['id'],
+			'title'    => $w['title'],
+			'video'    => $w['video'],
+			'loop'     => $w['loop'],
+			'aspect'   => $img && $img['width'] ? $img['height'] / $img['width'] : 1,
+			'link'     => $w['link'],
+			'linkText' => $w['link_text'] ? $w['link_text'] : 'Viac o diele',
+		);
+	}
+	$s = ars_ar_settings();
+	return array(
+		'targets' => ars_ar_targets_url(),
+		'works'   => $works,
+		'sound'   => (bool) $s['sound'],
+		'track'   => ! ( $s['skip_admins'] && current_user_can( 'edit_posts' ) ),
+		'api'     => esc_url_raw( rest_url( 'ars-ar/v1/e' ) ),
+	);
+}
