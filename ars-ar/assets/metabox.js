@@ -3,6 +3,8 @@ jQuery(function ($) {
 	var frames = {};
 
 	function setPreview(kind, url) {
+		// Editor scény (editor.js) počúva na zmeny médií.
+		document.dispatchEvent(new CustomEvent('ars-ar:media', { detail: { kind: kind, url: url || '' } }));
 		var $p = $('[data-preview="' + kind + '"]').empty();
 		if (!url) {
 			$p.append($('<span>').text(kind === 'target' ? 'Zatiaľ bez fotky' : 'Zatiaľ bez videa'));

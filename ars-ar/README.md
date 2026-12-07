@@ -19,6 +19,28 @@ Web musí bežať na **HTTPS**, inak mobilné prehliadače nepovolia kameru.
 
 Výmena videa, názvu alebo odkazu nevyžaduje aktualizáciu rozpoznávania. Pridanie diela, zmena fotky alebo vypnutie diela áno.
 
+## Editor scény (2D / 3D)
+
+Pod výberom fotky a videa je **Editor scény**, podobne ako v Artivive:
+
+- **2D** – pohľad spredu. Video posúvaš, otáčaš a meníš mu veľkosť ťahaním úchytov (nástroje Posunúť / Otočiť / Veľkosť, klávesy W / E / R).
+- **3D** – voľný pohľad okolo diela. Video môže vystúpiť pred dielo (os Z), nakloniť sa alebo presahovať mimo rám.
+- **Náhľad** – bez úchytov, tak ako to uvidí divák.
+- Presné hodnoty sa dajú zadať v paneli vpravo (v % šírky diela a v stupňoch). **Prispôsobiť dielu** vráti video na pôvodné miesto, **Späť** (Ctrl+Z) vráti poslednú zmenu.
+- **Pomer strán videa**: „podľa diela“ video roztiahne na celé dielo (pôvodné správanie), „podľa videa“ zachová jeho pomer.
+
+## Odstránenie farby z videa
+
+V editore v časti **Odstrániť farbu z videa**:
+
+1. Zapni voľbu a klikni na **Vybrať z videa**, potom ťukni do videa na farbu, ktorá má zmiznúť (napr. zelené pozadie). Farbu môžeš zadať aj ručne.
+2. **Tolerancia** – ako veľmi podobné odtiene sa ešte odstránia. **Mäkkosť okraja** – plynulý prechod na hranách. **Potlačenie presvitania** – odfarbí zelený/farebný lem okolo postavy.
+3. Voľba **Šachovnica namiesto diela** ukáže, čo je priehľadné.
+
+Najlepšie funguje jednoliate pozadie, ktoré sa farebne líši od zvyšku videa (greenscreen). Biela alebo čierna sa dá tiež, ale odstráni sa aj rovnako svetlé/tmavé miesto v samotnom zábere.
+
+Zmeny v editore sa uložia tlačidlom **Aktualizovať**. Rozpoznávanie netreba znova pripravovať.
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).
@@ -52,7 +74,7 @@ Neukladajú sa IP adresy ani cookies. Návšteva sa počíta podľa náhodného 
 
 ## Technicky
 
-- Rozpoznávanie: [MindAR](https://github.com/hiukim/mind-ar-js) 1.2.5 (MIT), 3D: three.js r150 (MIT). Všetko je pribalené v pluginu, nič sa nenačítava z cudzích serverov.
+- Rozpoznávanie: [MindAR](https://github.com/hiukim/mind-ar-js) 1.2.5 (MIT), 3D: three.js r150 vrátane OrbitControls a TransformControls (MIT). Všetko je pribalené v pluginu, nič sa nenačítava z cudzích serverov.
 - Diela: vlastný typ príspevku `ars_ar_work`. Súbor rozpoznávania: `wp-content/uploads/ars-ar/`. Štatistiky: tabuľka `{prefix}ars_ar_events`.
 - Udalosti sa posielajú na `/wp-json/ars-ar/v1/e`.
 - Ak používaš cache plugin, vylúč adresu `/ar/` z cache.
@@ -60,5 +82,5 @@ Neukladajú sa IP adresy ani cookies. Návšteva sa počíta podľa náhodného 
 ## Vydanie novej verzie
 
 1. Zvýš číslo verzie v `ars-ar.php` (hlavička aj `ARS_AR_VERSION`).
-2. Zabaľ priečinok `ars-ar` do ZIP a pridaj ho do GitHub Release.
+2. Na GitHube vytvor Release s tagom napr. `v0.2.0`. GitHub Action sama zabalí priečinok `ars-ar` do `ars-ar.zip` a priloží ho k Releasu.
 3. Vo WordPresse nahraj ZIP znova, WordPress ponúkne nahradenie existujúcej verzie. Diela aj štatistiky zostanú.

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 
+// Verzia z adresy tohto súboru sa prenesie aj na chroma.js, aby sa po aktualizácii pluginu nenačítala stará verzia z cache.
+const { applyChroma } = await import(new URL('./chroma.js' + new URL(import.meta.url).search, import.meta.url).href);
+
 const cfg = window.ARS_AR || {};
 const $ = (sel) => document.querySelector(sel);
 
@@ -188,10 +191,18 @@ async function start() {
 	cfg.works.forEach((work, index) => {
 		if (!work) return;
 		const anchor = mindar.addAnchor(index);
-		const plane = new THREE.Mesh(
-			new THREE.PlaneGeometry(1, work.aspect),
-			new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0 })
-		);
+		const sc = work.scene || {};
+		const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
+		const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, side: THREE.DoubleSide });
+		if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, height), material);
+		const deg = Math.PI / 180;
+		const [px = 0, py = 0, pz = 0] = sc.p || [];
+		const [rx = 0, ry = 0, rz = 0] = sc.r || [];
+		const [sx = 1, sy = 1] = sc.s || [];
+		plane.position.set(px, py, pz);
+		plane.rotation.set(rx * deg, ry * deg, rz * deg);
+		plane.scale.set(sx, sy, 1);
 		anchor.group.add(plane);
 
 		anchor.onTargetFound = () => {

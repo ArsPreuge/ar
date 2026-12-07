@@ -45,6 +45,8 @@ function ars_ar_viewer_config() {
 			'aspect'   => $img && $img['width'] ? $img['height'] / $img['width'] : 1,
 			'link'     => $w['link'],
 			'linkText' => $w['link_text'] ? $w['link_text'] : 'Viac o diele',
+			'scene'    => $w['scene'],
+			'chroma'   => $w['chroma'],
 		);
 	}
 	$s = ars_ar_settings();

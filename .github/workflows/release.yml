@@ -1,0 +1,16 @@
+name: Zabaliť plugin do Releasu
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: zip -r ars-ar.zip ars-ar -x '*.DS_Store'
+      - run: gh release upload "$TAG" ars-ar.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

@@ -47,6 +47,45 @@ function ars_ar_get_work( $post_id ) {
 		'loop'      => get_post_meta( $post_id, '_ars_loop', true ) === '1',
 		'link'      => (string) get_post_meta( $post_id, '_ars_link', true ),
 		'link_text' => (string) get_post_meta( $post_id, '_ars_link_text', true ),
+		'scene'     => ars_ar_sanitize_scene( json_decode( (string) get_post_meta( $post_id, '_ars_scene', true ), true ) ),
+		'chroma'    => ars_ar_sanitize_chroma( json_decode( (string) get_post_meta( $post_id, '_ars_chroma', true ), true ) ),
+	);
+}
+
+/** Umiestnenie videa voči dielu. Jednotky: šírka diela = 1, stred diela = 0, uhly v stupňoch. */
+function ars_ar_sanitize_scene( $in ) {
+	$in  = is_array( $in ) ? $in : array();
+	$vec = function ( $v, $n, $def, $min, $max ) {
+		$out = array();
+		for ( $i = 0; $i < $n; $i++ ) {
+			$x     = is_array( $v ) && isset( $v[ $i ] ) && is_numeric( $v[ $i ] ) ? (float) $v[ $i ] : $def;
+			$out[] = round( max( $min, min( $max, $x ) ), 4 );
+		}
+		return $out;
+	};
+	$va = isset( $in['va'] ) && is_numeric( $in['va'] ) ? (float) $in['va'] : 0;
+	return array(
+		'fit' => ( isset( $in['fit'] ) && 'video' === $in['fit'] ) ? 'video' : 'target',
+		'va'  => $va > 0.05 && $va < 20 ? round( $va, 5 ) : 0,
+		'p'   => $vec( $in['p'] ?? null, 3, 0, -20, 20 ),
+		'r'   => $vec( $in['r'] ?? null, 3, 0, -360, 360 ),
+		's'   => $vec( $in['s'] ?? null, 2, 1, 0.01, 50 ),
+	);
+}
+
+/** Odstránenie farby z videa. Hodnoty 0–100 ako v posuvníkoch. */
+function ars_ar_sanitize_chroma( $in ) {
+	$in    = is_array( $in ) ? $in : array();
+	$color = isset( $in['color'] ) ? sanitize_hex_color( $in['color'] ) : '';
+	$num   = function ( $k, $def ) use ( $in ) {
+		return isset( $in[ $k ] ) && is_numeric( $in[ $k ] ) ? max( 0, min( 100, (int) round( $in[ $k ] ) ) ) : $def;
+	};
+	return array(
+		'on'    => ! empty( $in['on'] ),
+		'color' => $color ? $color : '#00b140',
+		'tol'   => $num( 'tol', 18 ),
+		'soft'  => $num( 'soft', 10 ),
+		'spill' => $num( 'spill', 50 ),
 	);
 }
 
@@ -128,6 +167,16 @@ function ars_ar_render_metabox( $post ) {
 	<?php
 }
 
+add_action( 'add_meta_boxes', function () {
+	add_meta_box( 'ars_ar_editor', 'Editor scény (2D / 3D)', 'ars_ar_render_editor', ARS_AR_CPT, 'normal', 'high' );
+} );
+
+function ars_ar_render_editor( $post ) {
+	$w      = ars_ar_get_work( $post->ID );
+	$target = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
+	include ARS_AR_DIR . 'templates/editor.php';
+}
+
 add_action( 'save_post_' . ARS_AR_CPT, function ( $post_id ) {
 	if ( ! isset( $_POST['ars_ar_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ars_ar_nonce'] ) ), 'ars_ar_save_work' ) ) {
 		return;
@@ -142,6 +191,14 @@ add_action( 'save_post_' . ARS_AR_CPT, function ( $post_id ) {
 	update_post_meta( $post_id, '_ars_loop', empty( $_POST['ars_loop'] ) ? '0' : '1' );
 	update_post_meta( $post_id, '_ars_link', esc_url_raw( wp_unslash( $_POST['ars_link'] ?? '' ) ) );
 	update_post_meta( $post_id, '_ars_link_text', sanitize_text_field( wp_unslash( $_POST['ars_link_text'] ?? '' ) ) );
+	if ( isset( $_POST['ars_scene'] ) ) {
+		$scene = ars_ar_sanitize_scene( json_decode( wp_unslash( $_POST['ars_scene'] ), true ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitizované vyššie
+		update_post_meta( $post_id, '_ars_scene', wp_slash( wp_json_encode( $scene ) ) );
+	}
+	if ( isset( $_POST['ars_chroma'] ) ) {
+		$chroma = ars_ar_sanitize_chroma( json_decode( wp_unslash( $_POST['ars_chroma'] ), true ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		update_post_meta( $post_id, '_ars_chroma', wp_slash( wp_json_encode( $chroma ) ) );
+	}
 } );
 
 /* ---------- Zoznam diel ---------- */
@@ -203,5 +260,15 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	if ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
 		wp_enqueue_media();
 		wp_enqueue_script( 'ars-ar-metabox', ARS_AR_URL . 'assets/metabox.js', array( 'jquery' ), ARS_AR_VERSION, true );
+		wp_enqueue_script( 'ars-ar-editor', ARS_AR_URL . 'assets/editor.js', array(), ARS_AR_VERSION, true );
 	}
 } );
+
+/** Editor je ES modul (three.js). */
+add_filter( 'script_loader_tag', function ( $tag, $handle ) {
+	if ( 'ars-ar-editor' === $handle && false === strpos( $tag, 'type="module"' ) ) {
+		$tag = preg_replace( '/<script(?![^>]*type=)/', '<script type="module"', $tag, 1 );
+		$tag = str_replace( array( "type='text/javascript'", 'type="text/javascript"' ), 'type="module"', $tag );
+	}
+	return $tag;
+}, 10, 2 );

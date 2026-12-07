@@ -1,0 +1,90 @@
+/**
+ * Odstránenie farby z videa (chroma key) priamo v shaderi.
+ * Rovnaký kód používa prehrávač aj editor v adminovi, takže náhľad sedí s tým, čo uvidí divák.
+ * Súbor zámerne neimportuje three.js – pracuje s ľubovoľným MeshBasicMaterial.
+ */
+
+export const CHROMA_DEFAULTS = { on: false, color: '#00b140', tol: 18, soft: 10, spill: 50 };
+
+export function hexToRgb(hex) {
+	const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+	const n = m ? parseInt(m[1], 16) : 0x00b140;
+	return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+export function rgbToHex(r, g, b) {
+	return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+}
+
+const PARS = `
+uniform vec3 arsKey;
+uniform float arsOn;
+uniform float arsTol;
+uniform float arsSoft;
+uniform float arsSpill;
+vec3 arsToSRGB( vec3 c ) {
+	return mix( pow( max( c, vec3( 0.0 ) ), vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), c * 12.92, vec3( lessThanEqual( c, vec3( 0.0031308 ) ) ) );
+}
+vec3 arsYCC( vec3 c ) {
+	return vec3(
+		0.299 * c.r + 0.587 * c.g + 0.114 * c.b,
+		-0.168736 * c.r - 0.331264 * c.g + 0.5 * c.b,
+		0.5 * c.r - 0.418688 * c.g - 0.081312 * c.b
+	);
+}
+`;
+
+const MAIN = `
+if ( arsOn > 0.5 ) {
+	vec3 arsSrc = diffuseColor.rgb;
+	#ifdef DECODE_VIDEO_TEXTURE
+		arsSrc = arsToSRGB( arsSrc );
+	#endif
+	vec3 arsD = arsYCC( arsSrc ) - arsYCC( arsKey );
+	arsD.x *= 0.5; // jas váži menej ako farba – tiene na pozadí sa odstránia tiež
+	float arsDist = length( arsD );
+	float arsAlpha = smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist );
+	// Potlačenie presvitania: okraje, ktoré nesú odtieň odstraňovanej farby, sa odfarbia.
+	float arsSp = ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.15, arsDist ) ) * arsSpill;
+	float arsLum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( arsLum ), arsSp );
+	diffuseColor.a *= arsAlpha;
+}
+`;
+
+/** Prevod hodnôt z administrácie (0–100) na uniformy shadera. */
+function toUniformValues(opts) {
+	const o = { ...CHROMA_DEFAULTS, ...(opts || {}) };
+	return {
+		arsKey: hexToRgb(o.color),
+		arsOn: o.on ? 1 : 0,
+		arsTol: (Number(o.tol) / 100) * 0.6,
+		arsSoft: (Number(o.soft) / 100) * 0.3,
+		arsSpill: Number(o.spill) / 100,
+	};
+}
+
+/**
+ * Pripojí chroma key k materiálu. Vráti funkciu, ktorou sa dajú nastavenia meniť
+ * za behu bez prekompilovania shadera.
+ */
+export function applyChroma(material, opts) {
+	const uniforms = {};
+	const set = (next) => {
+		const v = toUniformValues(next);
+		Object.keys(v).forEach((k) => {
+			if (!uniforms[k]) uniforms[k] = { value: v[k] };
+			else uniforms[k].value = v[k];
+		});
+	};
+	set(opts);
+	material.onBeforeCompile = (shader) => {
+		Object.assign(shader.uniforms, uniforms);
+		shader.fragmentShader = shader.fragmentShader
+			.replace('void main() {', PARS + '\nvoid main() {')
+			.replace('#include <map_fragment>', '#include <map_fragment>\n' + MAIN);
+	};
+	material.customProgramCacheKey = () => 'ars-chroma';
+	material.needsUpdate = true;
+	return set;
+}
