@@ -18,7 +18,9 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'accent'      => sanitize_hex_color( wp_unslash( $_POST['accent'] ?? '' ) ) ?: '#ff5a36',
 		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
 		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
-		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'tight',
+		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth', 'custom' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'balanced',
+		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
+		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
 	);
 	update_option( 'ars_ar_settings', $new );
 	if ( $old['slug'] !== $new['slug'] ) {
@@ -82,11 +84,14 @@ function ars_ar_render_settings_page() {
 							<td><label><input type="checkbox" name="sound" value="1" <?php checked( $s['sound'] ); ?>> Prehrávať videá so zvukom (divák ho vie vypnúť)</label></td></tr>
 						<tr><th><label for="ars-tracking">Sledovanie diela</label></th>
 							<td><select id="ars-tracking" name="tracking">
-								<option value="tight" <?php selected( $s['tracking'], 'tight' ); ?>>Pevné – video sa drží diela okamžite (odporúčané)</option>
-								<option value="balanced" <?php selected( $s['tracking'], 'balanced' ); ?>>Vyvážené – menej chvenia, mierne oneskorenie</option>
-								<option value="smooth" <?php selected( $s['tracking'], 'smooth' ); ?>>Plynulé – bez chvenia, ale video za pohybom zaostáva</option>
+								<option value="tight" <?php selected( $s['tracking'], 'tight' ); ?>>Pevné – okamžitá reakcia, v pokoji sa môže mierne chvieť</option>
+								<option value="balanced" <?php selected( $s['tracking'], 'balanced' ); ?>>Vyvážené (odporúčané)</option>
+								<option value="smooth" <?php selected( $s['tracking'], 'smooth' ); ?>>Plynulé – bez chvenia, pri rýchlom pohybe mierne zaostáva</option>
+								<option value="custom" <?php selected( $s['tracking'], 'custom' ); ?>>Vlastné</option>
 							</select>
-							<p class="description">Ak sa video na diele chveje, skús „Vyvážené“. Ak pri pohybe mobilu zaostáva, vráť „Pevné“.</p></td></tr>
+							<p>Vlastné: pokoj <input type="number" step="0.05" min="0.01" max="10" name="track_cutoff" value="<?php echo esc_attr( $s['track_cutoff'] ); ?>" class="small-text">
+								reakcia <input type="number" step="0.1" min="0" max="50" name="track_beta" value="<?php echo esc_attr( $s['track_beta'] ); ?>" class="small-text"></p>
+							<p class="description">Vyladiť sa to dá priamo pri diele: otvor <a href="<?php echo esc_url( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?>" target="_blank"><?php echo esc_html( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?></a> – zobrazia sa posuvníky, ktoré menia správanie naživo.</p></td></tr>
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>

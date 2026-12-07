@@ -129,6 +129,7 @@ function ars_ar_render_targets_page() {
 						<img src="<?php echo esc_url( $img[0] ); ?>" alt="">
 						<span><?php echo esc_html( $w['title'] ); ?></span>
 						<?php if ( ! $w['video'] ) : ?><em>chýba video</em><?php endif; ?>
+						<?php echo ars_ar_quality_badge( get_post_meta( $w['id'], '_ars_quality', true ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					</a>
 				<?php endforeach; ?>
 			</div>
@@ -166,6 +167,12 @@ add_action( 'wp_ajax_ars_ar_save_targets', function () {
 	$old = ars_ar_targets();
 	if ( $old['file'] && file_exists( $up['dir'] . $old['file'] ) ) {
 		wp_delete_file( $up['dir'] . $old['file'] );
+	}
+	$quality = json_decode( wp_unslash( $_POST['quality'] ?? '[]' ), true );
+	foreach ( $ids as $i => $id ) {
+		if ( is_array( $quality ) && isset( $quality[ $i ] ) ) {
+			update_post_meta( $id, '_ars_quality', absint( $quality[ $i ] ) );
+		}
 	}
 	update_option( 'ars_ar_targets', array(
 		'file'     => $name,

@@ -47,6 +47,10 @@ async function compile() {
 		form.append('nonce', cfg.nonce);
 		form.append('hash', cfg.hash);
 		form.append('works', JSON.stringify(cfg.works.map((w) => w.id)));
+		// Počet bodov, ktoré sa dajú sledovať – ukazovateľ kvality fotky diela.
+		form.append('quality', JSON.stringify((compiler.data || []).map((d) => {
+			try { return d.trackingData[0].points.length; } catch (e) { return 0; }
+		})));
 		form.append('mind', new Blob([data], { type: 'application/octet-stream' }), 'targets.mind');
 
 		const res = await fetch(cfg.ajax, { method: 'POST', body: form, credentials: 'same-origin' });

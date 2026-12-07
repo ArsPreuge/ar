@@ -12,7 +12,9 @@ function ars_ar_defaults() {
 		'accent'       => '#ff5a36',
 		'skip_admins'  => 1,
 		'sound'        => 1,
-		'tracking'     => 'tight',
+		'tracking'     => 'balanced',
+		'track_cutoff' => 1,
+		'track_beta'   => 2,
 	);
 }
 
@@ -64,4 +66,33 @@ function ars_ar_format_duration( $seconds ) {
 		return sprintf( '%d h %02d min', $h, $m );
 	}
 	return sprintf( '%d min %02d s', $m, $s );
+}
+
+/** Parametre stabilizácie pre prehrávač. */
+function ars_ar_tracking_params() {
+	$s       = ars_ar_settings();
+	$presets = array(
+		'tight'    => array( 'minCutoff' => 3, 'beta' => 6 ),
+		'balanced' => array( 'minCutoff' => 1, 'beta' => 2 ),
+		'smooth'   => array( 'minCutoff' => 0.3, 'beta' => 0.8 ),
+	);
+	if ( 'custom' === $s['tracking'] ) {
+		return array( 'minCutoff' => (float) $s['track_cutoff'], 'beta' => (float) $s['track_beta'] );
+	}
+	return $presets[ $s['tracking'] ] ?? $presets['balanced'];
+}
+
+/** Kvalita fotky diela podľa počtu bodov, ktoré MindAR sleduje. */
+function ars_ar_quality_badge( $points ) {
+	$points = (int) $points;
+	if ( ! $points ) {
+		return '';
+	}
+	if ( $points < 35 ) {
+		return '<span class="ars-ar-badge ars-ar-badge--warn" title="' . esc_attr( $points ) . ' sledovaných bodov">slabá fotka – video sa môže chvieť</span>';
+	}
+	if ( $points < 70 ) {
+		return '<span class="ars-ar-badge" title="' . esc_attr( $points ) . ' sledovaných bodov">fotka: priemerná</span>';
+	}
+	return '<span class="ars-ar-badge ars-ar-badge--ok" title="' . esc_attr( $points ) . ' sledovaných bodov">fotka: výborná</span>';
 }

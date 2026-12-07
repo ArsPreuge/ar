@@ -154,11 +154,41 @@ video.addEventListener('pause', () => { buffering.hidden = true; });
 
 let mindar = null;
 
-const TRACKING = {
-	tight: { filterMinCF: 0.001, filterBeta: 1000 },  // predvolené hodnoty MindAR
-	balanced: { filterMinCF: 0.0005, filterBeta: 50 },
-	smooth: { filterMinCF: 0.0001, filterBeta: 5 },
-};
+/*
+ * Stabilizácia polohy diela (One Euro filter). Vlastný filter namiesto vstavaného v MindAR,
+ * lebo ten filtruje posun aj otočenie rovnakými číslami, hoci majú úplne iné jednotky –
+ * buď sa preto video chvelo, alebo zaostávalo. Tu sa posun (v šírkach diela) a otočenie
+ * filtrujú zvlášť. minCutoff = pokoj (nižšie = menej chvenia), beta = reakcia na pohyb (vyššie = menšie oneskorenie).
+ */
+const tuning = { minCutoff: 1, beta: 2, ...(cfg.tracking || {}) };
+
+class OneEuro {
+	constructor(size) { this.size = size; this.reset(); }
+	reset() { this.x = null; this.dx = null; this.t = 0; }
+	static alpha(dt, cutoff) { const r = 2 * Math.PI * cutoff * dt; return r / (r + 1); }
+	filter(values, t) {
+		if (!this.x) {
+			this.x = values.slice();
+			this.dx = values.map(() => 0);
+			this.t = t;
+			return this.x;
+		}
+		const dt = Math.max(1e-3, t - this.t);
+		this.t = t;
+		const ad = OneEuro.alpha(dt, 1);
+		let speed = 0;
+		for (let i = 0; i < this.size; i++) {
+			this.dx[i] += ad * ((values[i] - this.x[i]) / dt - this.dx[i]);
+			speed += this.dx[i] * this.dx[i];
+		}
+		// Jedna spoločná rýchlosť pre celý vektor, aby sa osi nerozchádzali.
+		const a = OneEuro.alpha(dt, tuning.minCutoff + tuning.beta * Math.sqrt(speed));
+		for (let i = 0; i < this.size; i++) this.x[i] += a * (values[i] - this.x[i]);
+		return this.x;
+	}
+}
+
+let trackUpdates = 0;
 
 async function start() {
 	show('loading');
@@ -182,8 +212,9 @@ async function start() {
 			uiLoading: 'no',
 			uiScanning: 'no',
 			uiError: 'no',
-			// One Euro filter: vyššia beta = menšie oneskorenie pri pohybe, nižšie minCF = menej chvenia v pokoji.
-			...(TRACKING[cfg.tracking] || TRACKING.tight),
+			// Vstavané vyhladzovanie MindAR vypneme, stabilizuje sa nižšie.
+			filterMinCF: 10000,
+			filterBeta: 0,
 			warmupTolerance: 3,
 			missTolerance: 8,
 		});
@@ -193,6 +224,8 @@ async function start() {
 	}
 
 	const { renderer, scene, camera } = mindar;
+	// Retina rozlíšenie (3×) zbytočne berie výkon rozpoznávaniu, ktoré beží v tom istom prehliadači.
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
 	cfg.works.forEach((work, index) => {
 		if (!work) return;
@@ -209,9 +242,37 @@ async function start() {
 		plane.position.set(px, py, pz);
 		plane.rotation.set(rx * deg, ry * deg, rz * deg);
 		plane.scale.set(sx, sy, 1);
-		anchor.group.add(plane);
+		// Stabilizovaný „držiak“ – MindAR zapisuje surovú polohu do anchor.group, video visí na holderi.
+		const holder = new THREE.Group();
+		holder.visible = false;
+		holder.add(plane);
+		scene.add(holder);
+		const posFilter = new OneEuro(3);
+		const rotFilter = new OneEuro(4);
+		const p = new THREE.Vector3();
+		const q = new THREE.Quaternion();
+		const sc3 = new THREE.Vector3();
+		const qPrev = new THREE.Quaternion();
+		anchor.onTargetUpdate = () => {
+			holder.visible = anchor.group.visible;
+			if (!anchor.group.visible) return;
+			trackUpdates++;
+			anchor.group.matrix.decompose(p, q, sc3);
+			const unit = sc3.x || 1;
+			if (q.dot(qPrev) < 0) q.set(-q.x, -q.y, -q.z, -q.w); // rovnaké otočenie, kratšia cesta
+			const t = performance.now() / 1000;
+			const fp = posFilter.filter([p.x / unit, p.y / unit, p.z / unit], t);
+			const fq = rotFilter.filter([q.x, q.y, q.z, q.w], t);
+			holder.position.set(fp[0] * unit, fp[1] * unit, fp[2] * unit);
+			holder.quaternion.set(fq[0], fq[1], fq[2], fq[3]).normalize();
+			holder.scale.copy(sc3);
+			qPrev.copy(holder.quaternion);
+		};
 
 		anchor.onTargetFound = () => {
+			posFilter.reset();
+			rotFilter.reset();
+			qPrev.set(0, 0, 0, 1);
 			current = index;
 			plane.material.opacity = 0;
 			playWork(index);
@@ -220,6 +281,7 @@ async function start() {
 			document.body.classList.add('is-tracking');
 		};
 		anchor.onTargetLost = () => {
+			holder.visible = false;
 			stopWork();
 			current = null;
 			document.body.classList.remove('is-tracking');
@@ -237,6 +299,7 @@ async function start() {
 
 	track('start');
 	show('scan');
+	if (new URLSearchParams(location.search).has('ladenie')) tuningPanel();
 
 	renderer.setAnimationLoop(() => {
 		// Video plynulo „vystúpi“ z diela až keď má prvý snímok.
@@ -298,3 +361,33 @@ document.addEventListener('visibilitychange', () => {
 	else if (current !== null) playWork(current);
 });
 window.addEventListener('pagehide', () => stopWork(true));
+
+/* ---------- Režim ladenia: /ar/?ladenie=1 ---------- */
+
+function tuningPanel() {
+	const box = document.createElement('div');
+	box.className = 'tuning';
+	box.innerHTML = `
+		<strong>Ladenie sledovania</strong>
+		<label>Pokoj (menej chvenia ←) <output data-o="minCutoff"></output>
+			<input type="range" min="0.05" max="5" step="0.05" data-t="minCutoff"></label>
+		<label>Reakcia na pohyb (→ menšie oneskorenie) <output data-o="beta"></output>
+			<input type="range" min="0" max="20" step="0.1" data-t="beta"></label>
+		<p data-fps></p>
+		<p class="tuning__note">Nájdené hodnoty zadaj v adminovi: AR Galéria → Nastavenia → Sledovanie diela → Vlastné.</p>`;
+	document.body.appendChild(box);
+	box.querySelectorAll('[data-t]').forEach((el) => {
+		const k = el.dataset.t;
+		el.value = tuning[k];
+		box.querySelector(`[data-o="${k}"]`).textContent = tuning[k];
+		el.addEventListener('input', () => {
+			tuning[k] = parseFloat(el.value);
+			box.querySelector(`[data-o="${k}"]`).textContent = el.value;
+		});
+	});
+	let last = trackUpdates;
+	setInterval(() => {
+		box.querySelector('[data-fps]').textContent = `Rozpoznávanie: ${trackUpdates - last} snímok/s (pod 15 už video viditeľne poskakuje)`;
+		last = trackUpdates;
+	}, 1000);
+}

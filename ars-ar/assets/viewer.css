@@ -214,3 +214,11 @@ body.is-tracking .screen--scan { opacity: 0; transition: opacity .25s ease; }
 @media (prefers-reduced-motion: reduce) {
 	.frame, .intro__mark::after { animation: none; }
 }
+
+/* Režim ladenia */
+.tuning { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 50; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.78); color: #fff; font: 13px/1.35 system-ui, sans-serif; }
+.tuning label { display: block; margin-top: 8px; }
+.tuning output { float: right; font-variant-numeric: tabular-nums; }
+.tuning input { width: 100%; }
+.tuning p { margin: 8px 0 0; }
+.tuning__note { opacity: .7; font-size: 12px; }

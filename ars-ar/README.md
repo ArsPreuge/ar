@@ -41,6 +41,12 @@ Najlepšie funguje jednoliate pozadie, ktoré sa farebne líši od zvyšku videa
 
 Zmeny v editore sa uložia tlačidlom **Aktualizovať**. Rozpoznávanie netreba znova pripravovať.
 
+## Ladenie sledovania (chvenie, oneskorenie)
+
+- **Kvalita fotky**: po aktualizácii rozpoznávania sa pri každom diele ukáže „fotka: výborná / priemerná / slabá“. Slabá fotka má málo bodov, ktoré sa dajú sledovať, a video sa na nej chveje a „pláva“. Je to najčastejšia príčina.
+- **Nastavenia → Sledovanie diela**: Pevné / Vyvážené (odporúčané) / Plynulé / Vlastné.
+- **Ladenie priamo pri diele**: otvor `tvojweb.sk/ar/?ladenie=1`. Zobrazia sa dva posuvníky (Pokoj, Reakcia na pohyb), ktoré menia správanie naživo, a počet rozpoznaných snímok za sekundu. Nájdené hodnoty zadaj do Nastavení ako Vlastné.
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).

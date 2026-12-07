@@ -134,6 +134,9 @@ function ars_ar_render_metabox( $post ) {
 			<input type="hidden" name="ars_target_id" value="<?php echo esc_attr( $w['target_id'] ); ?>">
 			<button type="button" class="button" data-pick="target">Vybrať fotku</button>
 			<button type="button" class="button-link ars-ar-clear" data-clear="target">Odstrániť</button>
+			<?php $ars_q = get_post_meta( $post->ID, '_ars_quality', true ); if ( $ars_q ) : ?>
+				<p><?php echo ars_ar_quality_badge( $ars_q ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+			<?php endif; ?>
 			<p class="description">Odfoť dielo rovno spredu, bez okolia a odleskov. Funguje najlepšie dielo s množstvom detailov a kontrastu, hladké plochy a opakujúce sa vzory sa rozpoznávajú horšie.</p>
 		</div>
 		<div class="ars-ar-meta__col">
@@ -239,7 +242,8 @@ add_action( 'manage_' . ARS_AR_CPT . '_posts_custom_column', function ( $col, $p
 		} elseif ( $problems ) {
 			echo '<span class="ars-ar-badge ars-ar-badge--warn">' . esc_html( implode( ', ', $problems ) ) . '</span>';
 		} elseif ( $compiled ) {
-			echo '<span class="ars-ar-badge ars-ar-badge--ok">naživo</span>';
+			echo '<span class="ars-ar-badge ars-ar-badge--ok">naživo</span> ';
+			echo ars_ar_quality_badge( get_post_meta( $post_id, '_ars_quality', true ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		} else {
 			echo '<span class="ars-ar-badge ars-ar-badge--warn">čaká na aktualizáciu rozpoznávania</span>';
 		}
