@@ -307,7 +307,263 @@ class OneEuro {
 
 let trackUpdates = 0;
 
+const ENGINE = new URLSearchParams(location.search).get('engine') === '8thwall' ? '8thwall' : 'mindar';
+
+/** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
+function makePlane(work) {
+	const sc = work.scene || {};
+	const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
+	const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, side: THREE.DoubleSide });
+	if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
+	const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, height), material);
+	const deg = Math.PI / 180;
+	const [px = 0, py = 0, pz = 0] = sc.p || [];
+	const [rx = 0, ry = 0, rz = 0] = sc.r || [];
+	const [sx = 1, sy = 1] = sc.s || [];
+	plane.position.set(px, py, pz);
+	plane.rotation.set(rx * deg, ry * deg, rz * deg);
+	plane.scale.set(sx, sy, 1);
+	return plane;
+}
+
+function onFound(index, plane) {
+	const work = cfg.works[index];
+	current = index;
+	plane.material.opacity = 0;
+	playWork(index);
+	showHud(work);
+	track('found', { w: work.id });
+	document.body.classList.add('is-tracking');
+}
+
+function onLost() {
+	stopWork();
+	current = null;
+	document.body.classList.remove('is-tracking');
+	hideHud();
+}
+
+function fadePlane(index, plane) {
+	const target = index === current && video.readyState >= 2 ? 1 : 0;
+	plane.material.opacity += (target - plane.material.opacity) * 0.18;
+}
+
+/* ---------- 8th Wall (skúšobný režim: /ar/?engine=8thwall) ---------- */
+
+function loadImage(url) {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = () => resolve(img);
+		img.onerror = () => reject(new Error('img'));
+		img.src = url;
+	});
+}
+
+/**
+ * Cieľ pre 8th Wall priamo z fotky diela (tak ako image-target-cli): výrez 3:4 zo stredu,
+ * na šírku orientované diela sa otočia o 90°, čiernobiely obrázok 480×640.
+ */
+async function make8wTarget(work, index) {
+	const img = await loadImage(work.image);
+	const W = img.naturalWidth;
+	const H = img.naturalHeight;
+	const isRotated = W > H;
+	const [w, h] = isRotated ? [H, W] : [W, H]; // rozmery v otočenom rámci
+	let crop;
+	if (w / 3 > h / 4) {
+		const cw = Math.round((h * 3) / 4);
+		crop = { left: Math.round((w - cw) / 2), top: 0, width: cw, height: h };
+	} else {
+		const ch = Math.round((w * 4) / 3);
+		crop = { left: 0, top: Math.round((h - ch) / 2), width: w, height: ch };
+	}
+	const rot = document.createElement('canvas');
+	rot.width = w;
+	rot.height = h;
+	const rc = rot.getContext('2d');
+	if (isRotated) {
+		rc.translate(w, 0);
+		rc.rotate(Math.PI / 2); // v smere hodinových ručičiek, ako sharp.rotate(90)
+	}
+	rc.drawImage(img, 0, 0);
+	const out = document.createElement('canvas');
+	out.width = 480;
+	out.height = 640;
+	const oc = out.getContext('2d');
+	oc.filter = 'grayscale(1)';
+	oc.drawImage(rot, crop.left, crop.top, crop.width, crop.height, 0, 0, 480, 640);
+	const blob = await new Promise((r) => out.toBlob(r, 'image/jpeg', 0.92));
+	return {
+		data: {
+			imagePath: URL.createObjectURL(blob),
+			metadata: null,
+			name: 'w' + index,
+			type: 'PLANAR',
+			properties: { ...crop, isRotated, originalWidth: w, originalHeight: h },
+			resources: {},
+		},
+		// Koľko „šírok diela“ zodpovedá jednotke 8th Wall (výška výrezu v otočenom rámci).
+		unit: W / crop.height,
+	};
+}
+
+function loadXR8() {
+	if (window.XR8) return Promise.resolve(window.XR8);
+	return new Promise((resolve, reject) => {
+		const s = document.createElement('script');
+		s.src = cfg.xr8;
+		s.async = true;
+		s.crossOrigin = 'anonymous';
+		s.dataset.preloadChunks = 'slam';
+		s.onerror = () => reject(new Error('xr8'));
+		window.addEventListener('xrloaded', () => resolve(window.XR8), { once: true });
+		document.head.appendChild(s);
+	});
+}
+
+async function start8w() {
+	let XR8;
+	const targets = [];
+	try {
+		window.THREE = THREE;
+		XR8 = await loadXR8();
+		await XR8.loadChunk('slam');
+		for (let i = 0; i < cfg.works.length; i++) {
+			if (cfg.works[i] && cfg.works[i].image) targets[i] = await make8wTarget(cfg.works[i], i);
+		}
+	} catch (err) {
+		console.error('XR8 load', err);
+		fail('Nepodarilo sa načítať 8th Wall. Skús stránku načítať znova.');
+		return;
+	}
+
+	const holders = {};
+	let started8w = false;
+	const sceneModule = {
+		name: 'ars-ar',
+		onStart: () => {
+			const { scene } = XR8.Threejs.xrScene();
+			Object.keys(holders).forEach((k) => { delete holders[k]; });
+			cfg.works.forEach((work, index) => {
+				if (!work || !targets[index]) return;
+				const holder = new THREE.Group();
+				holder.visible = false;
+				const inner = new THREE.Group();
+				inner.scale.setScalar(targets[index].unit);
+				const plane = makePlane(work);
+				inner.add(plane);
+				holder.add(inner);
+				scene.add(holder);
+				holders['w' + index] = { holder, plane, index };
+			});
+			show('scan');
+			if (!started8w) {
+				started8w = true;
+				track('start');
+				if (new URLSearchParams(location.search).has('ladenie')) tuningPanel();
+			}
+		},
+		onUpdate: () => {
+			Object.values(holders).forEach(({ index, plane }) => fadePlane(index, plane));
+		},
+		listeners: [
+			{ event: 'reality.imagefound', process: ({ detail }) => place(detail, true) },
+			{ event: 'reality.imageupdated', process: ({ detail }) => place(detail, false) },
+			{ event: 'reality.imagelost', process: ({ detail }) => {
+				const h = holders[detail.name];
+				if (!h) return;
+				h.holder.visible = false;
+				if (current === h.index) onLost();
+			} },
+		],
+	};
+	function place(detail, found) {
+		const h = holders[detail.name];
+		if (!h) return;
+		trackUpdates++;
+		h.holder.position.copy(detail.position);
+		h.holder.quaternion.copy(detail.rotation);
+		h.holder.scale.setScalar(detail.scale);
+		h.holder.visible = true;
+		if (found && current !== h.index) onFound(h.index, h.plane);
+	}
+
+	const canvas = document.createElement('canvas');
+	canvas.className = 'xr8-canvas';
+	$('#ar').appendChild(canvas);
+	// Plátno na celú obrazovku (ako XRExtras.FullWindowCanvas), rozlíšenie max 1,5× kvôli výkonu.
+	const fit = () => {
+		const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+		canvas.width = Math.round(window.innerWidth * dpr);
+		canvas.height = Math.round(window.innerHeight * dpr);
+	};
+	fit();
+	window.addEventListener('resize', fit);
+	// Licencia 8th Wall vyžaduje uvedenie autora, copyrightu a odkazu na licenciu.
+	const credit = document.createElement('div');
+	credit.className = 'xr8-credit';
+	credit.innerHTML = `8th Wall Engine © Niantic Spatial, Inc. · <a href="${cfg.xr8.replace('xr.js', 'LICENSE')}" target="_blank" rel="noopener">licencia a vylúčenie záruk</a>`;
+	document.body.appendChild(credit);
+
+	const urlSlam = new URLSearchParams(location.search).get('slam') !== '0';
+	const front = new URLSearchParams(location.search).get('kamera') === 'predna'; // len na testovanie
+	let slam = urlSlam && (await motionPermission);
+
+	const run = () => {
+		XR8.XrController.configure({
+			imageTargetData: targets.filter(Boolean).map((t) => t.data),
+			// SLAM (sledovanie pohybu mobilu v priestore) drží video stabilnejšie. Bez senzorov ide len obraz.
+			disableWorldTracking: !slam,
+		});
+		XR8.addCameraPipelineModules([
+			XR8.GlTextureRenderer.pipelineModule(),
+			XR8.Threejs.pipelineModule(),
+			XR8.XrController.pipelineModule(),
+			sceneModule,
+			{
+				name: 'ars-ar-errors',
+				onCameraStatusChange: (e) => {
+					if (e.status === 'failed') {
+						console.error('XR8 camera', JSON.stringify(e));
+						fail(cameraError({ name: 'NotAllowedError' }));
+					}
+				},
+				onException: (e) => {
+					console.error('XR8', e);
+					if (slam && e && e.type === 'permission') {
+						// Senzory pohybu nepovolené → reštart len so sledovaním obrazu.
+						slam = false;
+						XR8.stop();
+						XR8.clearCameraPipelineModules();
+						setTimeout(run, 0);
+						return;
+					}
+					fail('Rozšírená realita sa na tomto zariadení nespustila.');
+				},
+			},
+		]);
+		XR8.run({
+			canvas,
+			allowedDevices: XR8.XrConfig.device().ANY,
+			cameraConfig: { direction: front ? XR8.XrConfig.camera().FRONT : XR8.XrConfig.camera().BACK },
+		});
+	};
+	run();
+}
+
+/** iOS: povolenie pohybových senzorov sa musí vyžiadať priamo pri ťuknutí, inak ho Safari zamietne. */
+function requestMotion() {
+	const asks = [window.DeviceOrientationEvent, window.DeviceMotionEvent]
+		.filter((E) => E && typeof E.requestPermission === 'function')
+		.map((E) => E.requestPermission().catch(() => 'denied'));
+	return Promise.all(asks).then((r) => r.every((x) => x === 'granted'));
+}
+
+let motionPermission = Promise.resolve(true);
+
 async function start() {
+	if (ENGINE === '8thwall') motionPermission = requestMotion();
 	show('loading');
 	unlockVideo();
 
@@ -316,9 +572,14 @@ async function start() {
 		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
 		const test = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
 		test.getTracks().forEach((t) => t.stop());
-		await setupCamera();
+		if (ENGINE === 'mindar') await setupCamera();
 	} catch (err) {
 		fail(cameraError(err));
+		return;
+	}
+
+	if (ENGINE === '8thwall') {
+		start8w();
 		return;
 	}
 

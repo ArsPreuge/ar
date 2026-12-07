@@ -45,6 +45,7 @@ function ars_ar_viewer_config() {
 			'aspect'   => $img && $img['width'] ? $img['height'] / $img['width'] : 1,
 			'link'     => $w['link'],
 			'linkText' => $w['link_text'] ? $w['link_text'] : 'Viac o diele',
+			'image'    => $img ? $img['url'] : '',
 			'scene'    => $w['scene'],
 			'chroma'   => $w['chroma'],
 		);
@@ -52,6 +53,7 @@ function ars_ar_viewer_config() {
 	$s = ars_ar_settings();
 	return array(
 		'targets' => ars_ar_targets_url(),
+		'xr8'     => ARS_AR_URL . 'assets/vendor/8thwall/xr.js',
 		'works'   => $works,
 		'sound'   => (bool) $s['sound'],
 		'tracking' => ars_ar_tracking_params(),

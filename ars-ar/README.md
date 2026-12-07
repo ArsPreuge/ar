@@ -51,6 +51,12 @@ Zmeny v editore sa uložia tlačidlom **Aktualizovať**. Rozpoznávanie netreba 
 
 Prehliadač dáva stránke surový obraz z kamery, nie spracovaný obraz ako aplikácia Fotoaparát (bez HDR, nočného režimu, doostrovania). Plugin si preto vyžiada HD rozlíšenie, hlavný zadný objektív (nie širokouhlý ani virtuálny, ktorý prepína objektívy) a súvislé ostrenie, kde to prehliadač dovolí. Nastavenia → Kvalita kamery: Základná / HD / Full HD.
 
+## Skúšobný engine 8th Wall
+
+Adresa `tvojweb.sk/ar/?engine=8thwall` spustí tú istú galériu s enginom [8th Wall](https://8thwall.org) namiesto MindAR. Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
+
+Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (binárka, bez úprav, s viditeľným uvedením autora a odkazom na licenciu – stránka ho zobrazuje v rohu).
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).
