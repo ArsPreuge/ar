@@ -369,3 +369,4 @@ body.is-dragging .st-tile { opacity: .85; }
 @media (min-width: 1001px) {
 	.bx-floatbar, .bx-stage .bx-seg { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255,255,255,.6); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.14); }
 }
+.bx-stage .bx-seg button:not(.is-active) { background: transparent; }
