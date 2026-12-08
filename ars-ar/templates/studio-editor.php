@@ -49,7 +49,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 				<?php /* Náhľady ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a ostane prázdny. */ ?>
 				<div class="bx-trigger" data-trigger-preview<?php if ( $ars_target ) : ?> style="background-image:url('<?php echo esc_url( $ars_target['url'] ); ?>')"<?php endif; ?>><?php if ( ! $ars_target ) : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
 				<button type="button" class="bx-btn" data-act="pick-target">Vybrať predlohu</button>
-				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná. Odfoť ho rovno spredu, bez okolia a odleskov.</p>
+				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná.</p>
 				<div class="bx-warn" data-similar hidden></div>
 				<label class="bx-field">Priečinok<select name="ars_folder">
 					<option value="0">Bez priečinka</option>
