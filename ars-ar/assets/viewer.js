@@ -310,19 +310,26 @@ let trackUpdates = 0;
 const ENGINE = ['8thwall', 'mindar', 'tracear', 'encantar', 'apriltag'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
 /**
- * Okraj videa: plocha je o 3 % väčšia ako dielo (prekryje skutočný okraj diela, ktorý by pri
- * chvení presvital ako tmavá linka) a krajný pás sa plynulo stráca (bez zúbkov a tmavého
- * okraja videa). Priehľadnosť sa berie z alphaMap (zelený kanál).
+ * Okraj videa: plocha presahuje dielo na každej strane o EDGE_OVER (prekryje skutočný okraj
+ * diela, ktorý by pri chvení presvital ako tmavá linka) a krajný pás EDGE_FADE sa plynulo stráca
+ * (bez zúbkov). Oboje v % šírky diela; doladenie cez ?presah=0.5&prechod=0.4 (0 = vypnuté).
  */
-const EDGE_BLEED = 1.03;
+const edgeParams = new URLSearchParams(location.search);
+const edgeNum = (k, d) => {
+	const v = parseFloat(edgeParams.get(k));
+	return Number.isFinite(v) && v >= 0 ? Math.min(v, 10) / 100 : d;
+};
+const EDGE_OVER = edgeNum('presah', 0.005);
+const EDGE_FADE = edgeNum('prechod', 0.004);
+const EDGE_BLEED = 1 + 2 * EDGE_OVER;
 const edgeMap = (() => {
-	const n = 256;
+	const n = 1024;
 	const c = document.createElement('canvas');
 	c.width = n;
 	c.height = n;
 	const g = c.getContext('2d');
 	const img = g.createImageData(n, n);
-	const band = n * 0.012; // ~1,2 % šírky na každej strane
+	const band = Math.max(0.5, n * EDGE_FADE / EDGE_BLEED);
 	for (let y = 0; y < n; y++) {
 		for (let x = 0; x < n; x++) {
 			const d = Math.min(x + 0.5, y + 0.5, n - x - 0.5, n - y - 0.5);

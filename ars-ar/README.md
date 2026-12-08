@@ -79,7 +79,7 @@ Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (b
 
 ## Okraj videa
 
-Od 0.13.2 je plocha s videom o 3 % väčšia ako dielo a jej krajný pás sa plynulo stráca. Skutočný okraj diela tak pri jemnom chvení nepresvitá ako tmavá vlniaca sa linka a hrana videa nemá zúbky.
+Plocha s videom presahuje dielo na každej strane o 0,5 % šírky diela (pri 1 m diele 5 mm) a krajných 0,4 % (4 mm) sa plynulo stráca. Skutočný okraj diela tak pri jemnom chvení nepresvitá ako tmavá linka a hrana nemá zúbky. Doladenie v adrese: `?presah=0.5&prechod=0.4` (v % šírky diela, 0 = vypnuté).
 
 ## Nastavenia a QR
 
