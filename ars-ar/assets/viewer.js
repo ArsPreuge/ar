@@ -307,7 +307,7 @@ class OneEuro {
 
 let trackUpdates = 0;
 
-const ENGINE = ['8thwall', 'mindar', 'tracear'].includes(cfg.engine) ? cfg.engine : 'tracear';
+const ENGINE = ['8thwall', 'mindar', 'tracear'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {

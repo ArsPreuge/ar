@@ -53,13 +53,13 @@ Prehliadač dáva stránke surový obraz z kamery, nie spracovaný obraz ako apl
 
 ## Engine 8th Wall (`?engine=8thwall`)
 
-Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Predvolený engine na `/ar/` je od 0.7.0 TraceAR; MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
+Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Od 0.8.0 je to opäť predvolený engine na `/ar/` (TraceAR v teréne držal horšie); TraceAR je na `?engine=tracear`, MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
 
 Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (binárka, bez úprav, s viditeľným uvedením autora a odkazom na licenciu – stránka ho zobrazuje v rohu).
 
-## Engine TraceAR (predvolený od 0.7.0)
+## Engine TraceAR (skúšobný, `?engine=tracear`)
 
-`tvojweb.sk/ar/` beží s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
+`tvojweb.sk/ar/?engine=tracear` beží s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
 
 ## Nastavenia a QR
 
