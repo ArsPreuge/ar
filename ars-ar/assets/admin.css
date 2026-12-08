@@ -92,7 +92,7 @@
 
 .ars-ar-table td { vertical-align: middle; font-variant-numeric: tabular-nums; }
 .ars-ar-table__work { display: flex; align-items: center; gap: 10px; min-width: 220px; }
-.ars-ar-table__work img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+.ars-ar-table__work img, .ars-ar-table__work .ars-ar-thumb { display: block; flex: none; width: 40px; height: 40px; object-fit: cover; border-radius: 6px; background: #eee center / cover no-repeat; }
 .ars-ar-table__work span { flex: 1; font-weight: 600; }
 .ars-ar-bar { display: block; height: 4px; margin-top: 6px; width: var(--w); min-width: 2px; background: var(--ars-accent); border-radius: 2px; }
 

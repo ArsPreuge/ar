@@ -144,6 +144,10 @@ function ars_ar_stats( $days ) {
 		FROM {$t} WHERE created_at >= %s AND work_id > 0
 		GROUP BY work_id ORDER BY found DESC", $since
 	), ARRAY_A );
+	// Len existujúce diela – zmazané (aj v koši) sa v štatistikách diel nezobrazujú.
+	$works = array_values( array_filter( (array) $works, function ( $r ) {
+		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] );
+	} ) );
 
 	$tz_offset = (int) round( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
 	$daily     = $wpdb->get_results( $wpdb->prepare(
@@ -260,7 +264,7 @@ function ars_ar_render_stats_page() {
 							$rate  = $r['views'] ? round( $r['completed'] / $r['views'] * 100 ) : 0; ?>
 							<tr>
 								<td class="ars-ar-table__work">
-									<?php if ( $thumb ) : ?><img src="<?php echo esc_url( $thumb[0] ); ?>" alt=""><?php endif; ?>
+									<?php if ( $thumb ) : ?><i class="ars-ar-thumb" style="background-image:url('<?php echo esc_url( $thumb[0] ); ?>')"></i><?php endif; ?>
 									<span><?php echo esc_html( $title ); ?>
 									<i class="ars-ar-bar" style="--w:<?php echo esc_attr( round( $r['found'] / $max * 100 ) ); ?>%"></i></span>
 								</td>
