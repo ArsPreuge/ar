@@ -356,3 +356,7 @@ body.is-dragging .st-tile { opacity: .85; }
 	.bx-side details { border-top-color: rgba(0,0,0,.08); }
 	.bx-key { background: rgba(255,255,255,.5); }
 }
+/* Názov vrstvy ako nadpis panela (rovnaký ako „Predloha“), upraviteľný kliknutím. */
+.bx-side .bx-lname { display: block; width: 100%; margin: 0 0 12px; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+.bx-side .bx-lname:hover { border-bottom-color: rgba(0,0,0,.15); }
+.bx-side .bx-lname:focus { outline: none; border-bottom-color: var(--ink); color: var(--ink); text-transform: none; letter-spacing: 0; }
