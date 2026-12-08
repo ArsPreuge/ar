@@ -71,7 +71,7 @@ if ( $editing && ! $post ) {
 <?php elseif ( $editing ) : ?>
 	<?php // phpcs:disable WordPress.Security.NonceVerification ?>
 	<?php if ( isset( $_GET['ulozene'] ) ) : ?>
-		<div class="st-toast" data-toast>Uložené. Zmeny sú hneď naživo v galérii.</div>
+		<div class="st-toast" data-toast>Publikované. Zmeny sú hneď naživo v galérii.</div>
 	<?php endif; ?>
 	<?php include ARS_AR_DIR . 'templates/studio-editor.php'; ?>
 
