@@ -716,7 +716,8 @@ function init(form) {
 		q('[name="ars_target_id"]').value = a.id;
 		['[data-trigger-preview]', '[data-chip-img]'].forEach((s) => {
 			const el = q(s);
-			el.innerHTML = '';
+			if (s === '[data-chip-img]') el.innerHTML = '';
+			else { const e = el.querySelector('.bx-trigger__empty'); if (e) e.remove(); }
 			el.style.backgroundImage = `url("${url}")`;
 		});
 		setDirty();

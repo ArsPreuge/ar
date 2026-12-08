@@ -47,20 +47,25 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 			<div data-panel="work">
 				<h3>Predloha</h3>
 				<?php /* Náhľady ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a ostane prázdny. */ ?>
-				<div class="bx-trigger" data-trigger-preview<?php if ( $ars_target ) : ?> style="background-image:url('<?php echo esc_url( $ars_target['url'] ); ?>')"<?php endif; ?>><?php if ( ! $ars_target ) : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
-				<button type="button" class="bx-btn" data-act="pick-target">Vybrať predlohu</button>
+				<button type="button" class="bx-trigger" data-act="pick-target" title="Vybrať predlohu" data-trigger-preview<?php if ( $ars_target ) : ?> style="background-image:url('<?php echo esc_url( $ars_target['url'] ); ?>')"<?php endif; ?>>
+					<?php if ( ! $ars_target ) : ?><span class="bx-trigger__empty"><i data-ic="image"></i>Vybrať predlohu</span><?php endif; ?>
+					<span class="bx-trigger__edit"><i data-ic="image"></i> Zmeniť</span>
+				</button>
 				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná.</p>
 				<div class="bx-warn" data-similar hidden></div>
-				<label class="bx-field">Priečinok<select name="ars_folder">
-					<option value="0">Bez priečinka</option>
-					<?php foreach ( ars_ar_folders() as $ars_f ) : ?>
-						<option value="<?php echo (int) $ars_f->term_id; ?>" <?php selected( $ars_folder, $ars_f->term_id ); ?>><?php echo esc_html( $ars_f->name ); ?></option>
-					<?php endforeach; ?>
-				</select></label>
-				<details open>
+				<div class="bx-rows">
+					<label class="bx-row"><i data-ic="folder"></i><span>Priečinok</span><select name="ars_folder">
+						<option value="0">Žiadny</option>
+						<?php foreach ( ars_ar_folders() as $ars_f ) : ?>
+							<option value="<?php echo (int) $ars_f->term_id; ?>" <?php selected( $ars_folder, $ars_f->term_id ); ?>><?php echo esc_html( $ars_f->name ); ?></option>
+						<?php endforeach; ?>
+					</select></label>
+					<label class="bx-row bx-row--switch"><i data-ic="grid"></i><span>Šachovnica</span><input type="checkbox" data-checker class="bx-switch" title="Zobraziť šachovnicu namiesto fotky – lepšie vidno priehľadnosť"></label>
+				</div>
+				<details class="bx-linkbox"<?php echo $ars_w['link'] ? ' open' : ''; ?>>
 					<summary>Odkaz pod videom</summary>
-					<label>Adresa „viac o diele“<input type="url" name="ars_link" value="<?php echo esc_attr( $ars_w['link'] ); ?>" placeholder="https://"></label>
-					<label>Text tlačidla<input type="text" name="ars_link_text" value="<?php echo esc_attr( $ars_w['link_text'] ); ?>" placeholder="Viac o diele"></label>
+					<div class="bx-field2"><i data-ic="link"></i><input type="url" name="ars_link" value="<?php echo esc_attr( $ars_w['link'] ); ?>" placeholder="https://adresa-o-diele.sk"></div>
+					<div class="bx-field2"><span class="bx-field2__t">T</span><input type="text" name="ars_link_text" value="<?php echo esc_attr( $ars_w['link_text'] ); ?>" placeholder="Viac o diele"></div>
 				</details>
 				<?php if ( 'apriltag' === ars_ar_setting( 'engine' ) ) : ?>
 				<details>
@@ -73,9 +78,8 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<?php endif; ?>
 				</details>
 				<?php endif; ?>
-				<label class="bx-check"><input type="checkbox" data-checker> Šachovnica namiesto fotky (lepšie vidno priehľadnosť)</label>
 				<?php if ( $post->ID ) : ?>
-					<p><a class="bx-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $post->ID ), 'ars_ar_studio_delete_' . $post->ID ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')">Zmazať dielo</a></p>
+					<p class="bx-delwork"><a class="bx-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $post->ID ), 'ars_ar_studio_delete_' . $post->ID ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')"><i data-ic="trash"></i> Zmazať dielo</a></p>
 				<?php endif; ?>
 			</div>
 
