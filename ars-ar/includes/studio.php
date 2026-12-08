@@ -1,0 +1,108 @@
+<?php
+/**
+ * AR Štúdio: samostatná stránka na správu diel mimo wp-admin (tvojweb.sk/ar/studio/).
+ * Prihlásenie je bežné prihlásenie WordPressu, smie každý, kto môže upravovať príspevky.
+ * Ukladanie ide cez wp_insert_post / wp_update_post, takže sa použije rovnaké ukladanie
+ * ako v administrácii (save_post), vrátane editora scény a značky AprilTag.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ars_ar_studio_url( $args = array() ) {
+	return add_query_arg( $args, home_url( '/' . trim( ars_ar_setting( 'slug' ), '/' ) . '/studio/' ) );
+}
+
+add_action( 'init', function () {
+	$slug = trim( ars_ar_setting( 'slug' ), '/' );
+	add_rewrite_rule( '^' . preg_quote( $slug, '/' ) . '/studio/?$', 'index.php?ars_ar_studio=1', 'top' );
+	// Plugin sa aktualizuje cez GitHub bez aktivácie → pravidlá adries obnovíme po zmene verzie.
+	if ( get_option( 'ars_ar_rewrite_ver' ) !== ARS_AR_VERSION ) {
+		flush_rewrite_rules( false );
+		update_option( 'ars_ar_rewrite_ver', ARS_AR_VERSION );
+	}
+}, 20 );
+
+add_filter( 'query_vars', function ( $vars ) {
+	$vars[] = 'ars_ar_studio';
+	return $vars;
+} );
+
+add_action( 'template_redirect', function () {
+	if ( ! get_query_var( 'ars_ar_studio' ) ) {
+		return;
+	}
+	nocache_headers();
+	status_header( 200 );
+	$can = is_user_logged_in() && current_user_can( 'edit_posts' );
+	if ( $can ) {
+		wp_enqueue_media();
+		wp_enqueue_style( 'ars-ar-admin', ARS_AR_URL . 'assets/admin.css', array(), ARS_AR_VERSION );
+		wp_enqueue_script( 'ars-ar-metabox', ARS_AR_URL . 'assets/metabox.js', array( 'jquery' ), ARS_AR_VERSION, true );
+		wp_enqueue_script( 'ars-ar-editor', ARS_AR_URL . 'assets/editor.js', array(), ARS_AR_VERSION, true );
+	}
+	wp_enqueue_style( 'ars-ar-studio', ARS_AR_URL . 'assets/studio.css', array( 'dashicons', 'buttons' ), ARS_AR_VERSION );
+	include ARS_AR_DIR . 'templates/studio.php';
+	exit;
+} );
+
+/** Uloženie diela zo štúdia (nové aj existujúce). */
+add_action( 'admin_post_ars_ar_studio_save', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_die( 'Nemáš oprávnenie.' );
+	}
+	check_admin_referer( 'ars_ar_save_work', 'ars_ar_nonce' );
+	$post_id = isset( $_POST['post_ID'] ) ? absint( $_POST['post_ID'] ) : 0;
+	$title   = sanitize_text_field( wp_unslash( $_POST['post_title'] ?? '' ) );
+	if ( '' === $title ) {
+		$title = 'Dielo bez názvu';
+	}
+	if ( $post_id ) {
+		if ( get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_die( 'Nemáš oprávnenie.' );
+		}
+		$result = wp_update_post( array( 'ID' => $post_id, 'post_title' => $title, 'post_status' => 'publish' ), true );
+	} else {
+		$result = wp_insert_post( array( 'post_type' => ARS_AR_CPT, 'post_title' => $title, 'post_status' => 'publish' ), true );
+	}
+	if ( is_wp_error( $result ) ) {
+		wp_die( esc_html( $result->get_error_message() ) );
+	}
+	wp_safe_redirect( ars_ar_studio_url( array( 'dielo' => (int) $result, 'ulozene' => 1 ) ) );
+	exit;
+} );
+
+/** Presun diela do koša. */
+add_action( 'admin_post_ars_ar_studio_delete', function () {
+	$post_id = isset( $_GET['dielo'] ) ? absint( $_GET['dielo'] ) : 0;
+	check_admin_referer( 'ars_ar_studio_delete_' . $post_id );
+	if ( ! $post_id || get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'delete_post', $post_id ) ) {
+		wp_die( 'Nemáš oprávnenie.' );
+	}
+	wp_trash_post( $post_id );
+	wp_safe_redirect( ars_ar_studio_url( array( 'zmazane' => 1 ) ) );
+	exit;
+} );
+
+/** Diela pre zoznam v štúdiu (aj neaktívne a bez fotky). */
+function ars_ar_studio_works() {
+	$ids = get_posts( array(
+		'post_type'      => ARS_AR_CPT,
+		'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+		'posts_per_page' => -1,
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'fields'         => 'ids',
+	) );
+	$ids = array_filter( $ids, function ( $id ) {
+		return current_user_can( 'edit_post', $id );
+	} );
+	return array_map( 'ars_ar_get_work', array_values( $ids ) );
+}
+
+/** Odkaz na štúdio v hornej lište WordPressu. */
+add_action( 'admin_bar_menu', function ( $bar ) {
+	if ( current_user_can( 'edit_posts' ) ) {
+		$bar->add_node( array( 'id' => 'ars-ar-studio', 'title' => 'AR štúdio', 'href' => ars_ar_studio_url() ) );
+	}
+}, 80 );

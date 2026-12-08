@@ -92,5 +92,5 @@ $ars_ch    = $w['chroma'];
 		<input type="range" min="0" max="1000" value="0" data-seek aria-label="Čas videa">
 		<span data-timecode>0:00</span>
 	</div>
-	<p class="description">Zmeny v editore sa uložia spolu s dielom tlačidlom <strong>Aktualizovať</strong>. Rozpoznávanie netreba aktualizovať. Myšou: ťahaj kruhy/šípky pri videu, v 3D otáčaj pohľad ťahaním mimo videa, koliesko približuje. Na iPade jedným prstom otáčaš, dvoma približuješ.</p>
+	<p class="description">Zmeny v editore sa uložia spolu s dielom (tlačidlo <strong>Aktualizovať</strong> v administrácii, <strong>Uložiť</strong> v štúdiu). Rozpoznávanie netreba aktualizovať. Myšou: ťahaj kruhy/šípky pri videu, v 3D otáčaj pohľad ťahaním mimo videa, koliesko približuje. Na iPade jedným prstom otáčaš, dvoma približuješ.</p>
 </div>

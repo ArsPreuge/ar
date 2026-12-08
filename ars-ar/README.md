@@ -10,6 +10,10 @@ Rozšírená realita na štýl Artivive, bez aplikácie. Divák otvorí **jednu 
 
 Web musí bežať na **HTTPS**, inak mobilné prehliadače nepovolia kameru.
 
+## AR štúdio (`tvojweb.sk/ar/studio/`)
+
+Samostatná stránka na správu diel mimo administrácie WordPressu (podobne ako Artivive Bridge). Prihlásiš sa bežným účtom z webu (stačí rola Autor, ten vidí a upravuje len svoje diela; Editor a Administrátor všetky). V štúdiu sú diela ako dlaždice so stavom (naživo / chýba fotka / chýba video / vypnuté), tlačidlo Pridať dielo a pri každom diele fotka, video, editor scény, odstránenie farby, odkaz a značka AprilTag. Uloženie je hneď naživo. Odkaz „AR štúdio“ je aj v hornej lište WordPressu.
+
 ## Ako pridať dielo
 
 1. **AR Galéria → Pridať dielo**

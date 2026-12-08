@@ -24,7 +24,7 @@ function ars_ar_get_tag( $post_id ) {
 	$size  = (float) get_post_meta( $post_id, '_ars_tag_size', true );
 	$id    = get_post_meta( $post_id, '_ars_tag_id', true );
 	return array(
-		'id'    => '' === $id ? null : (int) $id,
+		'id'    => ( '' === $id || false === $id || null === $id ) ? null : (int) $id,
 		'width' => (float) get_post_meta( $post_id, '_ars_width_cm', true ),
 		'size'  => $size > 0 ? $size : 10,
 		'place' => isset( ars_ar_tag_places()[ $place ] ) ? $place : 'left',
