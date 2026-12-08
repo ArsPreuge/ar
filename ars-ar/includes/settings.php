@@ -30,7 +30,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		ars_ar_add_rewrite();
 		flush_rewrite_rules();
 	}
-	wp_safe_redirect( admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-settings&saved=1' ) );
+	wp_safe_redirect( ars_ar_back_url( 'ars-ar-settings', array( 'saved' => 1 ) ) );
 	exit;
 } );
 
@@ -47,7 +47,7 @@ function ars_ar_render_settings_page() {
 	$url = ars_ar_page_url();
 	?>
 	<div class="wrap ars-ar-wrap">
-		<h1>Nastavenia a QR kód</h1>
+		<?php if ( empty( $GLOBALS['ars_ar_in_studio'] ) ) : ?><h1>Nastavenia a QR kód</h1><?php else : ?><div class="st-head"><h1>Nastavenia</h1></div><?php endif; ?>
 		<?php if ( ! empty( $_GET['saved'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p>Uložené.</p></div>
 		<?php endif; ?>
@@ -69,8 +69,9 @@ function ars_ar_render_settings_page() {
 
 			<section class="ars-ar-card">
 				<h2>Úvodná obrazovka</h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form method="post" novalidate action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="ars_ar_settings">
+					<?php if ( ! empty( $GLOBALS['ars_ar_in_studio'] ) ) : ?><input type="hidden" name="studio" value="1"><?php endif; ?>
 					<?php wp_nonce_field( 'ars_ar_settings' ); ?>
 					<table class="form-table" role="presentation">
 						<tr><th><label for="ars-slug">Adresa</label></th>
@@ -113,7 +114,7 @@ function ars_ar_render_settings_page() {
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>
-					<?php submit_button( 'Uložiť' ); ?>
+					<p class="submit"><button type="submit" class="button button-primary">Uložiť</button></p>
 				</form>
 			</section>
 		</div>

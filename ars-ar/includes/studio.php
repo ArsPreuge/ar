@@ -39,6 +39,15 @@ add_action( 'template_redirect', function () {
 		wp_enqueue_media();
 		wp_enqueue_script( 'ars-ar-studio-editor', ARS_AR_URL . 'assets/studio-editor.js', array( 'media-editor' ), ARS_AR_VERSION, true );
 	}
+	$GLOBALS['ars_ar_in_studio'] = true;
+	$page = isset( $_GET['stranka'] ) ? sanitize_key( wp_unslash( $_GET['stranka'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $can && in_array( $page, array( 'statistiky', 'nastavenia' ), true ) ) {
+		wp_enqueue_style( 'ars-ar-admin', ARS_AR_URL . 'assets/admin.css', array(), ARS_AR_VERSION );
+	}
+	if ( $can && 'nastavenia' === $page && current_user_can( 'manage_options' ) ) {
+		wp_enqueue_script( 'ars-ar-qrcode', ARS_AR_URL . 'assets/vendor/qrcode.js', array(), '1.4.4', true );
+		wp_enqueue_script( 'ars-ar-qr', ARS_AR_URL . 'assets/qr.js', array( 'ars-ar-qrcode' ), ARS_AR_VERSION, true );
+	}
 	wp_enqueue_style( 'ars-ar-studio', ARS_AR_URL . 'assets/studio.css', array( 'dashicons', 'buttons' ), ARS_AR_VERSION );
 	include ARS_AR_DIR . 'templates/studio.php';
 	exit;

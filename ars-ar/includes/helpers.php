@@ -110,3 +110,20 @@ function ars_ar_quality_badge( $points ) {
 	}
 	return '<span class="ars-ar-badge ars-ar-badge--ok" title="' . esc_attr( $points ) . ' sledovaných bodov">fotka: výborná</span>';
 }
+
+/** Odkaz na Štatistiky / Nastavenia: v AR štúdiu ostane v štúdiu, inak vo wp-admine. */
+function ars_ar_manage_url( $page, $args = array() ) {
+	if ( ! empty( $GLOBALS['ars_ar_in_studio'] ) ) {
+		$map = array( 'ars-ar-stats' => 'statistiky', 'ars-ar-settings' => 'nastavenia' );
+		return ars_ar_studio_url( array_merge( array( 'stranka' => $map[ $page ] ), $args ) );
+	}
+	return add_query_arg( $args, admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=' . $page ) );
+}
+
+/** Kam sa vrátiť po uložení: do štúdia, ak formulár prišiel odtiaľ. */
+function ars_ar_back_url( $page, $args = array() ) {
+	if ( ! empty( $_REQUEST['studio'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		$GLOBALS['ars_ar_in_studio'] = true;
+	}
+	return ars_ar_manage_url( $page, $args );
+}

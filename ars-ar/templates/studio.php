@@ -9,6 +9,13 @@ $s       = ars_ar_settings();
 $can     = is_user_logged_in() && current_user_can( 'edit_posts' );
 $edit_id = isset( $_GET['dielo'] ) ? sanitize_key( wp_unslash( $_GET['dielo'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 $editing = $can && '' !== $edit_id;
+$page    = isset( $_GET['stranka'] ) ? sanitize_key( wp_unslash( $_GET['stranka'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+if ( 'nastavenia' === $page && ! current_user_can( 'manage_options' ) ) {
+	$page = '';
+}
+if ( ! in_array( $page, array( 'statistiky', 'nastavenia' ), true ) || $editing ) {
+	$page = '';
+}
 $post    = null;
 if ( $editing && 'nove' !== $edit_id ) {
 	$post = get_post( absint( $edit_id ) );
@@ -37,11 +44,12 @@ if ( $editing && ! $post ) {
 	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-dot"></span><?php echo esc_html( $s['title'] ); ?> <small>štúdio</small></a>
 	<?php if ( is_user_logged_in() ) : ?>
 		<nav class="st-nav">
-			<a href="<?php echo esc_url( ars_ar_page_url() ); ?>" target="_blank">Otvoriť galériu</a>
+			<a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" class="<?php echo '' === $page ? 'is-active' : ''; ?>">Diela</a>
+			<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'statistiky' ) ) ); ?>" class="<?php echo 'statistiky' === $page ? 'is-active' : ''; ?>">Štatistiky</a>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?>
-				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-settings' ) ); ?>">Nastavenia a QR</a>
-				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-stats' ) ); ?>">Štatistiky</a>
+				<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'nastavenia' ) ) ); ?>" class="<?php echo 'nastavenia' === $page ? 'is-active' : ''; ?>">Nastavenia</a>
 			<?php endif; ?>
+			<span class="st-sep"></span>
 			<span class="st-user"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
 			<a href="<?php echo esc_url( wp_logout_url( ars_ar_studio_url() ) ); ?>">Odhlásiť</a>
 		</nav>
@@ -67,6 +75,12 @@ if ( $editing && ! $post ) {
 		<div class="st-toast" data-toast>Uložené. Zmeny sú hneď naživo v galérii.</div>
 	<?php endif; ?>
 	<?php include ARS_AR_DIR . 'templates/studio-editor.php'; ?>
+
+<?php elseif ( 'statistiky' === $page ) : ?>
+	<?php ars_ar_render_stats_page(); ?>
+
+<?php elseif ( 'nastavenia' === $page ) : ?>
+	<?php ars_ar_render_settings_page(); ?>
 
 <?php else : ?>
 	<?php $works = ars_ar_studio_works(); ?>
@@ -94,14 +108,9 @@ if ( $editing && ! $post ) {
 				// Náhľad ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a bez ich skriptov ostane prázdny.
 				$ars_thumb = $w['target_id'] ? wp_get_attachment_image_url( $w['target_id'], 'medium_large' ) : '';
 				$ars_thumb = $ars_thumb ? $ars_thumb : ( $img ? $img['url'] : '' );
-				$ars_views = function_exists( 'ars_ar_work_found_count' ) ? ars_ar_work_found_count( $w['id'], 30 ) : 0;
 				?>
 				<div class="st-tile">
 					<a class="st-thumb" href="<?php echo esc_url( $ars_edit ); ?>"<?php if ( $ars_thumb ) : ?> style="background-image:url('<?php echo esc_url( $ars_thumb ); ?>')"<?php endif; ?>>
-						<span class="st-band">
-							<span><?php if ( ! $live ) : ?><small>Stav</small><b class="st-status"><?php echo esc_html( $status ); ?></b><?php endif; ?></span>
-							<span class="st-band__r"><small>Zobrazenia / 30 dní</small><b><?php echo (int) $ars_views; ?></b></span>
-						</span>
 					</a>
 					<div class="st-tile__body">
 						<div class="st-tile__text">

@@ -199,7 +199,7 @@ add_action( 'admin_post_ars_ar_reset', function () {
 	}
 	check_admin_referer( 'ars_ar_reset' );
 	$wpdb->query( 'TRUNCATE TABLE ' . ars_ar_table() );
-	wp_safe_redirect( admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-stats&reset=1' ) );
+	wp_safe_redirect( ars_ar_back_url( 'ars-ar-stats', array( 'reset' => 1 ) ) );
 	exit;
 } );
 
@@ -213,12 +213,13 @@ function ars_ar_render_stats_page() {
 	}
 	$s    = ars_ar_stats( $days );
 	$t    = array_map( 'intval', (array) $s['totals'] );
-	$base = admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-stats' );
+	$base = ars_ar_manage_url( 'ars-ar-stats' );
+	$st   = empty( $GLOBALS['ars_ar_in_studio'] ) ? '' : '&studio=1';
 
 	$conv = $t['visits'] ? round( $t['viewers'] / $t['visits'] * 100 ) : 0;
 	?>
 	<div class="wrap ars-ar-wrap">
-		<h1>Štatistiky</h1>
+		<?php if ( empty( $GLOBALS['ars_ar_in_studio'] ) ) : ?><h1>Štatistiky</h1><?php else : ?><div class="st-head"><h1>Štatistiky</h1></div><?php endif; ?>
 		<?php if ( ! empty( $_GET['reset'] ) ) : ?>
 			<div class="notice notice-success"><p>Štatistiky boli vymazané.</p></div>
 		<?php endif; ?>
@@ -298,7 +299,7 @@ function ars_ar_render_stats_page() {
 		<p class="ars-ar-actions">
 			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_export&days=' . $days ), 'ars_ar_export' ) ); ?>">Stiahnuť CSV</a>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?>
-				<a class="button-link-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_reset' ), 'ars_ar_reset' ) ); ?>" onclick="return confirm('Naozaj vymazať všetky štatistiky? Nedá sa to vrátiť.');">Vymazať štatistiky</a>
+				<a class="button-link-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_reset' . $st ), 'ars_ar_reset' ) ); ?>" onclick="return confirm('Naozaj vymazať všetky štatistiky? Nedá sa to vrátiť.');">Vymazať štatistiky</a>
 			<?php endif; ?>
 		</p>
 		<p class="description">Štatistiky neukladajú IP adresy ani cookies. Návšteva sa počíta podľa náhodného identifikátora, ktorý zanikne zatvorením karty prehliadača.<?php echo ars_ar_setting( 'skip_admins' ) ? ' Návštevy prihlásených administrátorov sa nepočítajú.' : ''; ?></p>
