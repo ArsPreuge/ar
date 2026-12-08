@@ -45,9 +45,9 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 		<!-- Nastavenia vybranej vrstvy / diela -->
 		<aside class="bx-side bx-settings">
 			<div data-panel="work">
-				<h3>Dielo</h3>
+				<h3>Predloha</h3>
 				<div class="bx-trigger" data-trigger-preview><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php else : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
-				<button type="button" class="bx-btn" data-act="pick-target">Vybrať fotku diela</button>
+				<button type="button" class="bx-btn" data-act="pick-target">Vybrať predlohu</button>
 				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná. Odfoť ho rovno spredu, bez okolia a odleskov.</p>
 				<div class="bx-warn" data-similar hidden></div>
 				<label class="bx-field">Priečinok<select name="ars_folder">
@@ -163,7 +163,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 		<!-- Vrstvy -->
 		<aside class="bx-side bx-layers">
 			<h3>Vrstvy</h3>
-			<button type="button" class="bx-item bx-item--work" data-act="select-work" title="Fotka diela – podklad pod všetkými vrstvami"><span class="bx-item__thumb" data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span><span class="bx-item__name">Dielo</span></button>
+			<button type="button" class="bx-item bx-item--work" data-act="select-work" title="Predloha – fotka, podľa ktorej kamera dielo rozpozná"><span class="bx-item__thumb" data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span><span class="bx-item__name">Predloha</span></button>
 			<ol class="bx-list" data-list></ol>
 			<div class="bx-add">
 				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
