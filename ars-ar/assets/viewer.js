@@ -307,7 +307,10 @@ class OneEuro {
 
 let trackUpdates = 0;
 
-const ENGINE = new URLSearchParams(location.search).get('engine') === '8thwall' ? '8thwall' : 'mindar';
+const ENGINE = (() => {
+	const e = new URLSearchParams(location.search).get('engine');
+	return e === '8thwall' || e === 'tracear' ? e : 'mindar';
+})();
 
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {
@@ -566,6 +569,113 @@ async function start8w() {
 	run();
 }
 
+/* ---------- TraceAR (skúšobný režim: /ar/?engine=tracear) ---------- */
+
+async function startTracear() {
+	const base = new URL('./vendor/tracear/', import.meta.url);
+	let Tracear;
+	let TracearThree;
+	let compileImage;
+	const targets = [];
+	const indexOf = []; // poradie markera → index diela
+	try {
+		({ Tracear } = await import(new URL('index.js', base).href));
+		({ TracearThree } = await import(new URL('three.js', base).href));
+		({ compileImage } = await import(new URL('compiler.js', base).href));
+		// Marker sa skompiluje priamo v mobile z fotky diela (~0,1 s na dielo), netreba nič pripravovať v adminovi.
+		for (let i = 0; i < cfg.works.length; i++) {
+			const work = cfg.works[i];
+			if (!work || !work.image) continue;
+			const img = await loadImage(work.image);
+			const c = document.createElement('canvas');
+			const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+			c.width = Math.round(img.naturalWidth * k);
+			c.height = Math.round(img.naturalHeight * k);
+			c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+			const { data } = await compileImage(c);
+			targets.push(data);
+			indexOf.push(i);
+		}
+	} catch (err) {
+		console.error('TraceAR load', err);
+		fail('Nepodarilo sa načítať TraceAR. Skús stránku načítať znova.');
+		return;
+	}
+
+	const stage = $('#ar');
+	let tracker;
+	try {
+		tracker = await Tracear.create({
+			container: stage,
+			targets,
+			maxTracked: 1,
+			maxProcessSize: parseInt(new URLSearchParams(location.search).get('spracovanie'), 10) || 640,
+		});
+	} catch (err) {
+		console.error('TraceAR create', err);
+		fail('Rozšírená realita sa na tomto zariadení nespustila.');
+		return;
+	}
+
+	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+	renderer.outputEncoding = THREE.sRGBEncoding;
+	renderer.setClearColor(0x000000, 0);
+	renderer.domElement.style.position = 'absolute';
+	stage.appendChild(renderer.domElement);
+	const scene = new THREE.Scene();
+	const t3 = new TracearThree(tracker);
+	const planes = [];
+	indexOf.forEach((workIndex, markerIndex) => {
+		const anchor = t3.anchor(markerIndex);
+		const plane = makePlane(cfg.works[workIndex]);
+		anchor.add(plane);
+		scene.add(anchor);
+		planes[markerIndex] = plane;
+	});
+
+	tracker.on('targetFound', ({ index }) => onFound(indexOf[index], planes[index]));
+	tracker.on('targetLost', ({ index }) => { if (current === indexOf[index]) onLost(); });
+	tracker.on('update', () => { trackUpdates++; });
+	tracker.on('error', ({ message }) => console.error('TraceAR', message));
+
+	try {
+		await tracker.start();
+	} catch (err) {
+		fail(cameraError(err));
+		return;
+	}
+
+	// Video aj 3D plátno majú rovnaký obdĺžnik („cover“ na celú obrazovku), aby projekcia sedela na obraz.
+	const v = tracker.video;
+	const layout = () => {
+		const vw = v.videoWidth || 1280;
+		const vh = v.videoHeight || 720;
+		const cw = stage.clientWidth;
+		const ch = stage.clientHeight;
+		const k = Math.max(cw / vw, ch / vh);
+		const w = vw * k;
+		const h = vh * k;
+		[v, renderer.domElement].forEach((el, i) => {
+			Object.assign(el.style, { position: 'absolute', zIndex: String(i), left: `${(cw - w) / 2}px`, top: `${(ch - h) / 2}px`, width: `${w}px`, height: `${h}px`, objectFit: 'fill' });
+		});
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * Math.min(1, Math.max(cw / w, ch / h)));
+		renderer.setSize(w, h, false);
+	};
+	layout();
+	v.addEventListener('loadedmetadata', layout);
+	window.addEventListener('resize', layout);
+
+	renderer.setAnimationLoop(() => {
+		t3.update();
+		planes.forEach((plane, markerIndex) => fadePlane(indexOf[markerIndex], plane));
+		renderer.render(scene, t3.camera);
+	});
+
+	show('scan');
+	track('start');
+	if (new URLSearchParams(location.search).has('ladenie')) tuningPanel();
+}
+
 /** iOS: povolenie pohybových senzorov sa musí vyžiadať priamo pri ťuknutí, inak ho Safari zamietne. */
 function requestMotion() {
 	const asks = [window.DeviceOrientationEvent, window.DeviceMotionEvent]
@@ -594,6 +704,10 @@ async function start() {
 
 	if (ENGINE === '8thwall') {
 		start8w();
+		return;
+	}
+	if (ENGINE === 'tracear') {
+		startTracear();
 		return;
 	}
 

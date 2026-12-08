@@ -57,6 +57,10 @@ Adresa `tvojweb.sk/ar/?engine=8thwall` spustí tú istú galériu s enginom [8th
 
 Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (binárka, bez úprav, s viditeľným uvedením autora a odkazom na licenciu – stránka ho zobrazuje v rohu).
 
+## Skúšobný engine TraceAR
+
+`tvojweb.sk/ar/?engine=tracear` spustí galériu s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).
