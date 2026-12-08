@@ -436,3 +436,4 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .bx-layers .bx-add .bx-btn--add { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; border: 0; border-radius: 8px; background: transparent; padding: 12px 8px; font-size: 14px; color: var(--mute); text-align: left; }
 .bx-layers .bx-add .bx-btn--add:hover { background: rgba(0,0,0,.035); color: var(--ink); }
 .bx-layers [data-list] .bx-item.is-dragging { background: #fff; }
+.bx-layers .bx-item__name { font-weight: 400; }
