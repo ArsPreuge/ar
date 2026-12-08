@@ -312,14 +312,14 @@ function init(form) {
 		if (!l) return;
 		const set = (el, v) => { if (el && document.activeElement !== el) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
 		set(q('[data-l="name"]'), l.name);
-		set(q('[data-f="px"]'), round(l.p[0] * 100, 1));
-		set(q('[data-f="py"]'), round(l.p[1] * 100, 1));
-		set(q('[data-f="pz"]'), round(l.p[2] * 100, 1));
-		set(q('[data-f="rx"]'), round(l.r[0], 1));
-		set(q('[data-f="ry"]'), round(l.r[1], 1));
-		set(q('[data-f="rz"]'), round(l.r[2], 1));
-		set(q('[data-f="sx"]'), round(l.s[0] * 100, 1));
-		set(q('[data-f="sy"]'), round(l.s[1] * 100, 1));
+		qa('[data-f="px"]').forEach((el) => set(el, round(l.p[0] * 100, 1)));
+		qa('[data-f="py"]').forEach((el) => set(el, round(l.p[1] * 100, 1)));
+		qa('[data-f="pz"]').forEach((el) => set(el, round(l.p[2] * 100, 1)));
+		qa('[data-f="rx"]').forEach((el) => set(el, round(l.r[0], 1)));
+		qa('[data-f="ry"]').forEach((el) => set(el, round(l.r[1], 1)));
+		qa('[data-f="rz"]').forEach((el) => set(el, round(l.r[2], 1)));
+		qa('[data-f="sx"]').forEach((el) => set(el, round(l.s[0] * 100, 1)));
+		qa('[data-f="sy"]').forEach((el) => set(el, round(l.s[1] * 100, 1)));
 		set(q('[data-f="fit"]'), l.fit);
 		qa('[data-crop]').forEach((el) => set(el, round(l.crop[+el.dataset.crop] * 100, 1)));
 		set(q('[data-c="on"]'), l.chroma.on);
@@ -338,6 +338,7 @@ function init(form) {
 
 	qa('[data-f]').forEach((el) => {
 		el.addEventListener('focus', pushUndo);
+		if (el.type === 'range') el.addEventListener('pointerdown', pushUndo);
 		el.addEventListener('input', () => {
 			const l = sel();
 			if (!l) return;

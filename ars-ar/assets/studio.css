@@ -289,3 +289,9 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-cropui__h line.hit { stroke: transparent; stroke-width: 26; filter: none; cursor: grab; }
 .bx-cropui__h[data-edge="0"] line.hit, .bx-cropui__h[data-edge="2"] line.hit { cursor: ew-resize; }
 .bx-cropui__h[data-edge="1"] line.hit, .bx-cropui__h[data-edge="3"] line.hit { cursor: ns-resize; }
+
+/* Posuvníky umiestnenia a veľkosti */
+.bx-sl { display: grid; grid-template-columns: 78px 1fr 58px 12px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; color: var(--mute); }
+.bx-sl input[type=range] { width: 100%; margin: 0; }
+.bx-sl input[type=number] { width: 100%; padding: 4px 6px; border: 1px solid #d4d4cf; border-radius: 7px; font-size: 13px; color: var(--ink); background: #fafaf8; text-align: right; }
+.bx-sl i { font-style: normal; }

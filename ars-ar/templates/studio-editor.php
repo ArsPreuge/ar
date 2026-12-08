@@ -92,9 +92,15 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 
 				<details open>
 					<summary>Umiestnenie</summary>
-					<div class="bx-row3"><label>X %<input type="number" step="any" data-f="px"></label><label>Y %<input type="number" step="any" data-f="py"></label><label>Z %<input type="number" step="any" data-f="pz"></label></div>
-					<div class="bx-row3"><label>Otočenie X°<input type="number" step="any" data-f="rx"></label><label>Y°<input type="number" step="any" data-f="ry"></label><label>Z°<input type="number" step="any" data-f="rz"></label></div>
-					<div class="bx-row3"><label>Šírka %<input type="number" step="any" min="1" data-f="sx"></label><label>Výška %<input type="number" step="any" min="1" data-f="sy"></label><label class="bx-lock"><input type="checkbox" data-lock checked> spolu</label></div>
+					<div class="bx-sl"><span>X</span><input type="range" min="-100" max="100" step="0.5" data-f="px"><input type="number" step="any" data-f="px"><i>%</i></div>
+					<div class="bx-sl"><span>Y</span><input type="range" min="-100" max="100" step="0.5" data-f="py"><input type="number" step="any" data-f="py"><i>%</i></div>
+					<div class="bx-sl"><span>Z</span><input type="range" min="-100" max="100" step="0.5" data-f="pz"><input type="number" step="any" data-f="pz"><i>%</i></div>
+					<div class="bx-sl"><span>Otočenie</span><input type="range" min="-180" max="180" step="1" data-f="rz"><input type="number" step="any" data-f="rz"><i>°</i></div>
+					<div class="bx-sl"><span>Sklon X</span><input type="range" min="-90" max="90" step="1" data-f="rx"><input type="number" step="any" data-f="rx"><i>°</i></div>
+					<div class="bx-sl"><span>Sklon Y</span><input type="range" min="-90" max="90" step="1" data-f="ry"><input type="number" step="any" data-f="ry"><i>°</i></div>
+					<div class="bx-sl"><span>Šírka</span><input type="range" min="1" max="300" step="1" data-f="sx"><input type="number" step="any" min="1" data-f="sx"><i>%</i></div>
+					<div class="bx-sl"><span>Výška</span><input type="range" min="1" max="300" step="1" data-f="sy"><input type="number" step="any" min="1" data-f="sy"><i>%</i></div>
+					<label class="bx-check bx-lock"><input type="checkbox" data-lock checked> Zachovať pomer strán</label>
 				</details>
 
 				<details open>
