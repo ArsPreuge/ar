@@ -77,6 +77,10 @@ Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (b
 
 Čím väčšia značka voči dielu, tým presnejšie sedí video na okrajoch diela (malá značka pod veľkým dielom zväčšuje chybu pri pohľade zboku). `&fov=67` je zorný uhol kamery mobilu v stupňoch (ak video pri pohľade zboku „uteká“, skús 60 alebo 75), `&spracovanie=960` rozlíšenie detekcie. Detektor je [apriltag-js-standalone](https://github.com/arenaxr/apriltag-js-standalone) (BSD-3-Clause), značky z [apriltag-js](https://github.com/veggiedefender/apriltag-js) (MIT).
 
+## Okraj videa
+
+Od 0.13.2 je plocha s videom o 3 % väčšia ako dielo a jej krajný pás sa plynulo stráca. Skutočný okraj diela tak pri jemnom chvení nepresvitá ako tmavá vlniaca sa linka a hrana videa nemá zúbky.
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).

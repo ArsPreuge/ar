@@ -309,13 +309,47 @@ let trackUpdates = 0;
 
 const ENGINE = ['8thwall', 'mindar', 'tracear', 'encantar', 'apriltag'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
+/**
+ * Okraj videa: plocha je o 3 % väčšia ako dielo (prekryje skutočný okraj diela, ktorý by pri
+ * chvení presvital ako tmavá linka) a krajný pás sa plynulo stráca (bez zúbkov a tmavého
+ * okraja videa). Priehľadnosť sa berie z alphaMap (zelený kanál).
+ */
+const EDGE_BLEED = 1.03;
+const edgeMap = (() => {
+	const n = 256;
+	const c = document.createElement('canvas');
+	c.width = n;
+	c.height = n;
+	const g = c.getContext('2d');
+	const img = g.createImageData(n, n);
+	const band = n * 0.012; // ~1,2 % šírky na každej strane
+	for (let y = 0; y < n; y++) {
+		for (let x = 0; x < n; x++) {
+			const d = Math.min(x + 0.5, y + 0.5, n - x - 0.5, n - y - 0.5);
+			const v = Math.round(255 * Math.min(1, Math.max(0, d / band)));
+			const i = (y * n + x) * 4;
+			img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+			img.data[i + 3] = 255;
+		}
+	}
+	g.putImageData(img, 0, 0);
+	const t = new THREE.CanvasTexture(c);
+	t.minFilter = THREE.LinearFilter;
+	t.generateMipmaps = false;
+	return t;
+})();
+
+function edgeGeometry(height) {
+	return new THREE.PlaneGeometry(EDGE_BLEED, height * EDGE_BLEED);
+}
+
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {
 	const sc = work.scene || {};
 	const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
-	const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, side: THREE.DoubleSide });
+	const material = new THREE.MeshBasicMaterial({ map: texture, alphaMap: edgeMap, transparent: true, opacity: 0, side: THREE.DoubleSide });
 	if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
-	const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, height), material);
+	const plane = new THREE.Mesh(edgeGeometry(height), material);
 	const deg = Math.PI / 180;
 	const [px = 0, py = 0, pz = 0] = sc.p || [];
 	const [rx = 0, ry = 0, rz = 0] = sc.r || [];
@@ -1088,9 +1122,9 @@ async function start() {
 		const anchor = mindar.addAnchor(index);
 		const sc = work.scene || {};
 		const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
-		const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0, side: THREE.DoubleSide });
+		const material = new THREE.MeshBasicMaterial({ map: texture, alphaMap: edgeMap, transparent: true, opacity: 0, side: THREE.DoubleSide });
 		if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
-		const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, height), material);
+		const plane = new THREE.Mesh(edgeGeometry(height), material);
 		const deg = Math.PI / 180;
 		const [px = 0, py = 0, pz = 0] = sc.p || [];
 		const [rx = 0, ry = 0, rz = 0] = sc.r || [];
