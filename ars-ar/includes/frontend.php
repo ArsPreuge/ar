@@ -25,10 +25,10 @@ add_action( 'template_redirect', function () {
 } );
 
 /** Konfigurácia pre prehrávač: poradie diel musí sedieť s poradím v súbore rozpoznávania. */
-/** Engine prehrávača: 8th Wall (predvolený), MindAR alebo TraceAR cez ?engine=. */
+/** Engine prehrávača: TraceAR (predvolený), 8th Wall alebo MindAR cez ?engine=. */
 function ars_ar_engine() {
 	$e = isset( $_GET['engine'] ) ? sanitize_key( wp_unslash( $_GET['engine'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	return in_array( $e, array( 'mindar', 'tracear' ), true ) ? $e : '8thwall';
+	return in_array( $e, array( 'mindar', '8thwall' ), true ) ? $e : 'tracear';
 }
 
 function ars_ar_viewer_config() {
