@@ -3,7 +3,7 @@
  * Vrstvy diela (ako v Artivive Bridge): viac videí a obrázkov nad jedným dielom.
  *
  * Vrstva: id, name, type (video|image), media (ID prílohy), url, ma (pomer strán média v/š),
- * fit (target = roztiahnuť na dielo, media = vlastný pomer strán), crop [ľavo, hore, vpravo, dole] 0–0,45,
+ * fit (target = roztiahnuť na dielo, media = vlastný pomer strán), crop [ľavo, hore, vpravo, dole] 0–0,95 (spolu protiľahlé max 0,95),
  * p/r/s ako v editore scény (šírka diela = 1), chroma, visible, locked, fade, sound, loop, start (s).
  * Poradie v poli = poradie vykresľovania (prvá je najspodnejšia).
  * Diela spred vrstiev (jedno video + scéna + chroma) sa načítajú ako jedna vrstva.
@@ -24,8 +24,16 @@ function ars_ar_sanitize_layer( $in, $i ) {
 	$crop  = array();
 	for ( $k = 0; $k < 4; $k++ ) {
 		$v      = isset( $in['crop'][ $k ] ) && is_numeric( $in['crop'][ $k ] ) ? (float) $in['crop'][ $k ] : 0;
-		$crop[] = round( max( 0, min( 0.45, $v ) ), 4 );
+		$crop[] = max( 0, min( 0.95, $v ) );
 	}
+	foreach ( array( array( 0, 2 ), array( 1, 3 ) ) as $pair ) { // Z diela musí ostať aspoň 5 %.
+		$sum = $crop[ $pair[0] ] + $crop[ $pair[1] ];
+		if ( $sum > 0.95 ) {
+			$crop[ $pair[0] ] *= 0.95 / $sum;
+			$crop[ $pair[1] ] *= 0.95 / $sum;
+		}
+	}
+	$crop = array_map( function ( $v ) { return round( $v, 4 ); }, $crop );
 	$ma    = isset( $in['ma'] ) && is_numeric( $in['ma'] ) ? (float) $in['ma'] : 0;
 	$start = isset( $in['start'] ) && is_numeric( $in['start'] ) ? (float) $in['start'] : 0;
 	$id    = isset( $in['id'] ) ? preg_replace( '/[^a-z0-9]/i', '', (string) $in['id'] ) : '';

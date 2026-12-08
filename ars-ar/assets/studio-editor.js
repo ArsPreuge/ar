@@ -186,11 +186,12 @@ function init(form) {
 	}
 
 	const sel = () => layers.find((l) => l.id === selected) || null;
+	let cropping = false;
 
 	function attachGizmo() {
 		const l = sel();
 		const m = l && media[l.id];
-		if (l && m && m.mesh.visible && !l.locked && view !== 'preview' && !picking) {
+		if (l && m && m.mesh.visible && !l.locked && view !== 'preview' && !picking && !cropping) {
 			tc.attach(m.mesh);
 			tc.visible = true;
 			tc.enabled = true;
@@ -198,6 +199,7 @@ function init(form) {
 			tc.detach();
 		}
 		q('[data-floatbar]').hidden = !l || view === 'preview';
+		if (typeof drawCrop === 'function') drawCrop();
 	}
 
 	let lastScale = null;
@@ -371,7 +373,9 @@ function init(form) {
 			const l = sel();
 			const v = parseFloat(el.value);
 			if (!l || !Number.isFinite(v)) return;
-			l.crop[+el.dataset.crop] = round(Math.max(0, Math.min(45, v)) / 100);
+			const i = +el.dataset.crop;
+			const other = l.crop[i % 2 === 0 ? 2 - i : 4 - i];
+			l.crop[i] = round(Math.max(0, Math.min(95 - other * 100, v)) / 100);
 			if (l.fit === 'target') l.fit = 'media';
 			syncLayer(l);
 			save();
@@ -483,6 +487,7 @@ function init(form) {
 			break;
 		case 'reset-crop': if (l) { pushUndo(); l.crop = [0, 0, 0, 0]; syncLayer(l); save(); fillPanel(); } break;
 		case 'pick-color': setPicking(!picking); break;
+		case 'crop-mode': setCrop(!cropping); break;
 		case 'play': togglePlay(); break;
 		case 'stop': stopClock(); break;
 		default: break;
@@ -631,6 +636,7 @@ function init(form) {
 	/* ---------- Pohľady a nástroje ---------- */
 
 	function setTool(tool) {
+		if (cropping) setCrop(false);
 		tc.setMode(tool);
 		qa('[data-tool]').forEach((b) => b.classList.toggle('is-active', b.dataset.tool === tool));
 		const l = sel();
@@ -915,14 +921,148 @@ function init(form) {
 		if (e.key === 'w') setTool('translate');
 		if (e.key === 'e') setTool('rotate');
 		if (e.key === 'r') setTool('scale');
-		if (e.key === 'Escape') setPicking(false);
+		if (e.key === 'c') setCrop(!cropping);
+		if (e.key === 'Escape') { setPicking(false); setCrop(false); }
 		if ((e.key === 'Delete' || e.key === 'Backspace') && sel()) { e.preventDefault(); q('[data-act="delete"]').click(); }
 	});
+
+	/* ---------- Orez na plátne (ťahanie okrajov, obsah ostáva na mieste) ---------- */
+	const SVGNS = 'http://www.w3.org/2000/svg';
+	const cropUi = document.createElementNS(SVGNS, 'svg');
+	cropUi.setAttribute('class', 'bx-cropui');
+	cropUi.innerHTML = '<path class="bx-cropui__shade" fill-rule="evenodd"/><polygon class="bx-cropui__full"/><polygon class="bx-cropui__box"/>'
+		+ ['0', '1', '2', '3'].map((i) => `<g class="bx-cropui__h" data-edge="${i}"><line/><line class="hit"/></g>`).join('');
+	stage.appendChild(cropUi);
+	cropUi.style.display = 'none';
+
+	function setCrop(on) {
+		const l = sel();
+		const next = !!on && !!l && !!media[l.id] && !!l.url && !l.locked && view !== 'preview';
+		if (next && !cropping && l.fit === 'target') {
+			// Prepni na vlastný pomer strán tak, aby sa obraz nezmenil.
+			const h = layerHeight(l);
+			l.fit = 'media';
+			l.s = [l.s[0], round(l.s[1] * h / layerHeight(l))];
+			syncLayer(l);
+		}
+		cropping = next;
+		q('[data-act="crop-mode"]').classList.toggle('is-active', cropping);
+		qa('[data-tool]').forEach((b) => b.classList.toggle('is-active', !cropping && b.dataset.tool === tc.mode));
+		form.classList.toggle('is-cropping', cropping);
+		attachGizmo();
+	}
+
+	/** Celé médium vrstvy v súradniciach scény: stred, rozmery, otočenie. */
+	function mediaFrame(l) {
+		const mesh = media[l.id].mesh;
+		const [cl, ct, cr, cb] = l.crop;
+		const fw = Math.max(0.05, 1 - cl - cr);
+		const fh = Math.max(0.05, 1 - ct - cb);
+		const Mw = l.s[0] / fw;
+		const Mh = (l.s[1] * layerHeight(l)) / fh;
+		const quat = mesh.quaternion.clone();
+		const off = new THREE.Vector3((cl + fw / 2 - 0.5) * Mw, -(ct + fh / 2 - 0.5) * Mh, 0).applyQuaternion(quat);
+		return { Mw, Mh, quat, c: new THREE.Vector3().fromArray(l.p).sub(off) };
+	}
+	function framePoint(fr, u, v) {
+		return new THREE.Vector3((u - 0.5) * fr.Mw, -(v - 0.5) * fr.Mh, 0).applyQuaternion(fr.quat).add(fr.c);
+	}
+	function toScreen(p3) {
+		const r = renderer.domElement.getBoundingClientRect();
+		const v = p3.clone().project(camera);
+		return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height];
+	}
+	// Celé médium priesvitne pod orezom, aby bolo vidno, čo sa odreže.
+	const ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false }));
+	ghost.renderOrder = 5;
+	ghost.visible = false;
+	scene.add(ghost);
+	function drawCrop() {
+		const l = sel();
+		if (!cropping || !l || !media[l.id]) { cropUi.style.display = 'none'; ghost.visible = false; return; }
+		cropUi.style.display = '';
+		const fr = mediaFrame(l);
+		const tex = media[l.id].tex;
+		if (ghost.material.map !== tex) { ghost.material.map = tex || null; ghost.material.needsUpdate = true; }
+		ghost.position.copy(fr.c);
+		ghost.quaternion.copy(fr.quat);
+		ghost.scale.set(fr.Mw, fr.Mh, 1);
+		ghost.visible = !!tex;
+		const [cl, ct, cr, cb] = l.crop;
+		const pts = (rect) => rect.map(([u, v]) => toScreen(framePoint(fr, u, v)));
+		const full = pts([[0, 0], [1, 0], [1, 1], [0, 1]]);
+		const box = pts([[cl, ct], [1 - cr, ct], [1 - cr, 1 - cb], [cl, 1 - cb]]);
+		const poly = (a) => a.map((p) => p.join(',')).join(' ');
+		const path = (a) => 'M' + a.map((p) => p.join(',')).join('L') + 'Z';
+		cropUi.querySelector('.bx-cropui__shade').setAttribute('d', path(full) + path(box));
+		cropUi.querySelector('.bx-cropui__full').setAttribute('points', poly(full));
+		cropUi.querySelector('.bx-cropui__box').setAttribute('points', poly(box));
+		// Úchopy na hranách: 0 = ľavo, 1 = hore, 2 = vpravo, 3 = dole.
+		const edges = [[box[3], box[0]], [box[0], box[1]], [box[1], box[2]], [box[2], box[3]]];
+		edges.forEach(([a, b], i) => {
+			const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+			const dx = b[0] - a[0], dy = b[1] - a[1];
+			const len = Math.hypot(dx, dy) || 1;
+			const k = Math.min(18, len / 3) / len;
+			cropUi.querySelectorAll(`[data-edge="${i}"] line`).forEach((ln) => {
+				ln.setAttribute('x1', mx - dx * k); ln.setAttribute('y1', my - dy * k);
+				ln.setAttribute('x2', mx + dx * k); ln.setAttribute('y2', my + dy * k);
+			});
+		});
+	}
+
+	let cropDrag = null;
+	cropUi.addEventListener('pointerdown', (e) => {
+		const h = e.target.closest('[data-edge]');
+		const l = sel();
+		if (!h || !l) return;
+		e.preventDefault();
+		e.stopPropagation();
+		pushUndo();
+		cropUi.setPointerCapture(e.pointerId);
+		cropDrag = { edge: +h.dataset.edge, fr: mediaFrame(l) };
+	});
+	cropUi.addEventListener('pointermove', (e) => {
+		const l = sel();
+		if (!cropDrag || !l) return;
+		const { fr, edge } = cropDrag;
+		const r = renderer.domElement.getBoundingClientRect();
+		pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+		raycaster.setFromCamera(pointer, camera);
+		const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1).applyQuaternion(fr.quat), fr.c);
+		const hit = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+		if (!hit) return;
+		const local = hit.sub(fr.c).applyQuaternion(fr.quat.clone().invert());
+		const u = local.x / fr.Mw + 0.5;
+		const v = -local.y / fr.Mh + 0.5;
+		const c = l.crop.slice();
+		const MIN = 0.05;
+		if (edge === 0) c[0] = Math.min(Math.max(0, u), 1 - c[2] - MIN);
+		if (edge === 2) c[2] = Math.min(Math.max(0, 1 - u), 1 - c[0] - MIN);
+		if (edge === 1) c[1] = Math.min(Math.max(0, v), 1 - c[3] - MIN);
+		if (edge === 3) c[3] = Math.min(Math.max(0, 1 - v), 1 - c[1] - MIN);
+		l.crop = c.map((x) => round(x));
+		const [cl, ct, cr, cb] = l.crop;
+		const fw = 1 - cl - cr, fh = 1 - ct - cb;
+		l.s = [round(fr.Mw * fw), round((fr.Mh * fh) / layerHeight(l))];
+		l.p = framePoint(fr, cl + fw / 2, ct + fh / 2).toArray().map((x) => round(x));
+		syncLayer(l);
+		drawCrop();
+	});
+	const endCrop = () => {
+		if (!cropDrag) return;
+		cropDrag = null;
+		const l = sel();
+		if (l) { lastScale = media[l.id].mesh.scale.clone(); save(); fillPanel(); }
+	};
+	cropUi.addEventListener('pointerup', endCrop);
+	cropUi.addEventListener('pointercancel', endCrop);
 
 	renderer.setAnimationLoop(() => {
 		if (camera === persp) orbitP.update();
 		tickClock();
 		renderer.render(scene, camera);
+		if (cropping) drawCrop();
 	});
 
 	// Štart

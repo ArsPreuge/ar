@@ -278,3 +278,14 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-warn li { display: flex; align-items: center; gap: 8px; }
 .bx-warn img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
 .bx-warn a { color: inherit; font-weight: 600; }
+/* Orez na plátne */
+.bx-cropui { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: hidden; }
+.bx-floatbar { z-index: 5; }
+.bx-cropui__shade { fill: rgba(0,0,0,.45); }
+.bx-cropui__full { fill: none; stroke: rgba(255,255,255,.7); stroke-width: 1; stroke-dasharray: 4 4; }
+.bx-cropui__box { fill: none; stroke: #fff; stroke-width: 1.5; }
+.bx-cropui__h { pointer-events: auto; }
+.bx-cropui__h line { stroke: #fff; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(0,0,0,.6)); }
+.bx-cropui__h line.hit { stroke: transparent; stroke-width: 26; filter: none; cursor: grab; }
+.bx-cropui__h[data-edge="0"] line.hit, .bx-cropui__h[data-edge="2"] line.hit { cursor: ew-resize; }
+.bx-cropui__h[data-edge="1"] line.hit, .bx-cropui__h[data-edge="3"] line.hit { cursor: ns-resize; }

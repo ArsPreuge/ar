@@ -111,8 +111,8 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<summary>Úpravy</summary>
 					<button type="button" class="bx-btn" data-act="fit">Prispôsobiť a orezať na dielo</button>
 					<label>Pomer strán<select data-f="fit"><option value="target">podľa diela (roztiahnuť)</option><option value="media">podľa súboru</option></select></label>
-					<div class="bx-row2"><label>Orez vľavo %<input type="number" min="0" max="45" step="any" data-crop="0"></label><label>vpravo %<input type="number" min="0" max="45" step="any" data-crop="2"></label></div>
-					<div class="bx-row2"><label>Orez hore %<input type="number" min="0" max="45" step="any" data-crop="1"></label><label>dole %<input type="number" min="0" max="45" step="any" data-crop="3"></label></div>
+					<div class="bx-row2"><label>Orez vľavo %<input type="number" min="0" max="95" step="any" data-crop="0"></label><label>vpravo %<input type="number" min="0" max="95" step="any" data-crop="2"></label></div>
+					<div class="bx-row2"><label>Orez hore %<input type="number" min="0" max="95" step="any" data-crop="1"></label><label>dole %<input type="number" min="0" max="95" step="any" data-crop="3"></label></div>
 					<button type="button" class="bx-btn bx-btn--ghost" data-act="reset-crop">Zrušiť orez</button>
 				</details>
 
@@ -135,6 +135,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<button type="button" data-tool="translate" class="is-active" title="Posunúť (W)"><i data-ic="move"></i></button>
 					<button type="button" data-tool="rotate" title="Otočiť (E)"><i data-ic="rotate"></i></button>
 					<button type="button" data-tool="scale" title="Veľkosť (R)"><i data-ic="scale"></i></button>
+					<button type="button" data-act="crop-mode" title="Orezať (C) – ťahaj okraje"><i data-ic="crop"></i></button>
 					<span></span>
 					<button type="button" data-act="undo" title="Späť (Ctrl+Z)" disabled><i data-ic="undo"></i></button>
 				</div>
