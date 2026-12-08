@@ -20,6 +20,10 @@ add_action( 'template_redirect', function () {
 	}
 	nocache_headers();
 	status_header( 200 );
+	if ( isset( $_GET['kamery'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		include ARS_AR_DIR . 'templates/lenses.php'; // diagnostika objektívov
+		exit;
+	}
 	include ARS_AR_DIR . 'templates/viewer.php';
 	exit;
 } );

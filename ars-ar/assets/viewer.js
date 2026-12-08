@@ -261,7 +261,36 @@ const RESOLUTIONS = { sd: [640, 480], hd: [1280, 720], fhd: [1920, 1080] };
 const cameraInfo = { label: '', size: '' };
 
 /** Hlavná zadná kamera. Virtuálne kamery (Dual/Triple) prepínajú objektívy a rozbíjajú sledovanie. */
+/** Skúšobne: ?objektiv=Telephoto → kamera, ktorej názov obsahuje daný text (napr. z /ar/?kamery=1). */
+const LENS = (new URLSearchParams(location.search).get('objektiv') || '').trim().toLowerCase();
+
+async function pickLens() {
+	try {
+		const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.label);
+		const exact = cams.find((d) => d.label.toLowerCase() === LENS);
+		const hit = exact || cams.find((d) => d.label.toLowerCase().includes(LENS));
+		return hit ? hit.deviceId : null;
+	} catch (e) {
+		return null;
+	}
+}
+
+/** Pre všetky enginy: každá požiadavka na kameru dostane vybraný objektív. */
+async function forceLens() {
+	const id = await pickLens();
+	if (!id) return;
+	const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+	navigator.mediaDevices.getUserMedia = (constraints) => {
+		if (!constraints || !constraints.video) return original(constraints);
+		const video = { ...(typeof constraints.video === 'object' ? constraints.video : {}) };
+		delete video.facingMode;
+		video.deviceId = { exact: id };
+		return original({ ...constraints, video }).catch(() => original(constraints));
+	};
+}
+
 async function pickBackCamera() {
+	if (LENS) return pickLens();
 	try {
 		const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.label);
 		const back = cams.filter((d) => /back|rear|environment|zadn|zadný|rück|arrière|trasera/i.test(d.label));
@@ -1220,6 +1249,7 @@ async function start() {
 		const test = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
 		test.getTracks().forEach((t) => t.stop());
 		if (ENGINE === 'mindar') await setupCamera();
+		else if (LENS) await forceLens();
 	} catch (err) {
 		fail(cameraError(err));
 		return;
