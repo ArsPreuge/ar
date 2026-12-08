@@ -328,6 +328,7 @@ function init(form) {
 		const l = sel();
 		q('[data-panel="work"]').hidden = !!l;
 		q('[data-panel="layer"]').hidden = !l;
+		if (l) q('[data-layer-title]').textContent = l.type === 'image' ? 'Obrázok' : 'Video';
 		if (l) lastScale = media[l.id] ? media[l.id].mesh.scale.clone() : null;
 		renderList();
 		attachGizmo();

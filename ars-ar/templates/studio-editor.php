@@ -80,6 +80,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 			</div>
 
 			<div data-panel="layer" hidden>
+				<h3 data-layer-title>Vrstva</h3>
 				<div class="bx-layerhead">
 					<input type="text" data-l="name" class="bx-lname" placeholder="Názov vrstvy">
 					<div class="bx-icons">
