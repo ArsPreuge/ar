@@ -19,6 +19,12 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	nocache_headers();
+	// Bez cache (LiteSpeed a iné) – inak by po aktualizácii pluginu mohla ostať stará verzia prehrávača.
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	header( 'X-LiteSpeed-Cache-Control: no-cache' );
+	do_action( 'litespeed_control_set_nocache', 'ars-ar viewer' );
 	status_header( 200 );
 	if ( isset( $_GET['kamery'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		include ARS_AR_DIR . 'templates/lenses.php'; // diagnostika objektívov

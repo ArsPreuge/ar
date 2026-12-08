@@ -40,7 +40,7 @@ track('visit');
 
 function show(name) {
 	document.querySelectorAll('[data-screen]').forEach((el) => el.classList.toggle('is-visible', el.dataset.screen === name));
-	if (name === 'scan') setTimeout(initCameraControls, 300);
+	if (name === 'scan') waitCameraControls();
 }
 
 /* ---------- Zoom a ostrenie kamery ---------- */
@@ -74,10 +74,28 @@ async function setZoom(z) {
 	try { await t.applyConstraints({ advanced: [{ zoom: z }] }); } catch (e) { /* nepodporované */ }
 }
 
+/** Engine si kameru niekedy vyžiada až po zobrazení skenovania – skúšame, kým nie je živá. */
+function waitCameraControls(n = 0) {
+	if (camControlsDone) return;
+	if (liveTrack()) {
+		setTimeout(initCameraControls, 400); // chvíľu počkať, kým sa kamera rozbehne (iOS dovtedy hlási málo možností)
+		return;
+	}
+	if (n < 40) setTimeout(() => waitCameraControls(n + 1), 500);
+	else if (new URLSearchParams(location.search).has('zoom')) zoomNote('Zoom: nenašiel som kameru, ktorú používa AR.');
+}
+
+function zoomNote(text) {
+	const d = document.createElement('div');
+	d.className = 'zoomnote';
+	d.textContent = text;
+	document.body.appendChild(d);
+}
+
 function initCameraControls() {
 	if (camControlsDone) return;
 	const t = liveTrack();
-	if (!t) return;
+	if (!t) return waitCameraControls();
 	camControlsDone = true;
 	const caps = t.getCapabilities ? t.getCapabilities() : {};
 	const qs = new URLSearchParams(location.search);
@@ -107,7 +125,10 @@ function initCameraControls() {
 		});
 	}
 
-	if (!caps.zoom || !(caps.zoom.max > caps.zoom.min)) return;
+	if (!caps.zoom || !(caps.zoom.max > caps.zoom.min)) {
+		if (qs.has('zoom')) zoomNote('Zoom: kamera „' + (t.label || '?') + '“ ho v AR nehlási' + (caps.zoom ? ' (' + caps.zoom.min + '–' + caps.zoom.max + ')' : '') + '.');
+		return;
+	}
 	const zMin = caps.zoom.min, zMax = Math.min(caps.zoom.max, 10);
 	const clamp = (z) => Math.max(zMin, Math.min(zMax, z));
 	let zoom = clamp(parseFloat(qs.get('zoom')) > 1 ? parseFloat(qs.get('zoom')) : (cfg.zoom || 1));

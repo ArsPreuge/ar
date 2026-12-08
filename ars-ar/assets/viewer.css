@@ -239,3 +239,4 @@ body.is-encantar .ar-stage { z-index: 0 !important; } /* encantar si dáva z-ind
 .zoomctl span:empty { display: none; }
 .focus-ring { position: fixed; z-index: 31; width: 70px; height: 70px; margin: -35px 0 0 -35px; border: 2px solid #ffd60a; border-radius: 10px; pointer-events: none; animation: arsFocus .9s ease-out forwards; }
 @keyframes arsFocus { 0% { transform: scale(1.4); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+.zoomnote { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 32; padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,.6); color: #ffd60a; font: 13px/1.35 -apple-system, sans-serif; text-align: center; }
