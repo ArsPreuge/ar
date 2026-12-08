@@ -78,7 +78,8 @@ function ars_ar_rest_event( WP_REST_Request $req ) {
 		return new WP_REST_Response( null, 400 );
 	}
 	list( $device, $os ) = ars_ar_parse_ua( $req->get_header( 'user_agent' ) );
-	$valid_works = ars_ar_compiled_ids();
+	// Platné sú všetky publikované diela (nielen tie skompilované pre MindAR – 8th Wall a ostatné enginy kompiláciu nepotrebujú).
+	$valid_works = array_map( 'intval', get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids' ) ) );
 
 	foreach ( $events as $e ) {
 		$type = (string) ( $e['e'] ?? '' );
