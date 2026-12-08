@@ -382,3 +382,6 @@ body.ars-studio:not(.is-editor) {
 	background-attachment: fixed;
 	min-height: 100vh;
 }
+/* Priečinky: biele s jemnou priesvitnosťou nad gradientom. */
+body.ars-studio .st-folder { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-color: rgba(255,255,255,.75); box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
