@@ -52,7 +52,8 @@ function ars_ar_needs_compile() {
 
 add_action( 'admin_menu', function () {
 	$parent = 'edit.php?post_type=' . ARS_AR_CPT;
-	add_submenu_page( $parent, 'Rozpoznávanie (MindAR)', 'Rozpoznávanie (MindAR)', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
+	// Súbor rozpoznávania potrebuje len MindAR. Pri ostatných enginoch je stránka skrytá z menu (adresa funguje ďalej).
+	add_submenu_page( 'mindar' === ars_ar_setting( 'engine' ) ? $parent : '', 'Rozpoznávanie (len MindAR)', 'Rozpoznávanie (MindAR)', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
 	add_submenu_page( $parent, 'Štatistiky', 'Štatistiky', 'edit_posts', 'ars-ar-stats', 'ars_ar_render_stats_page' );
 	add_submenu_page( $parent, 'Nastavenia a QR kód', 'Nastavenia a QR', 'manage_options', 'ars-ar-settings', 'ars_ar_render_settings_page' );
 } );
@@ -90,7 +91,10 @@ function ars_ar_render_targets_page() {
 	$t     = ars_ar_targets();
 	?>
 	<div class="wrap ars-ar-wrap">
-		<h1>Rozpoznávanie diel</h1>
+		<h1>Rozpoznávanie diel (len MindAR)</h1>
+		<?php if ( 'mindar' !== ars_ar_setting( 'engine' ) ) : ?>
+			<div class="notice notice-info inline"><p>Aktuálny engine je <strong><?php echo esc_html( ars_ar_engines()[ ars_ar_setting( 'engine' ) ] ?? ars_ar_setting( 'engine' ) ); ?></strong>. Ten rozpoznáva diela priamo z fotky a táto stránka sa ho netýka. Súbor nižšie potrebuje len MindAR (<code>?engine=mindar</code>).</p></div>
+		<?php endif; ?>
 		<p class="ars-ar-lead">Všetky aktívne diela sa spoja do jedného súboru, podľa ktorého kamera na stránke <a href="<?php echo esc_url( ars_ar_page_url() ); ?>" target="_blank"><?php echo esc_html( ars_ar_page_url() ); ?></a> rozpozná, ktoré dielo má pred sebou. Po pridaní diela alebo zmene fotky treba rozpoznávanie aktualizovať. Výmena videa aktualizáciu nepotrebuje.</p>
 
 		<div class="ars-ar-card">
