@@ -274,3 +274,5 @@ body.is-dragging .st-tile { opacity: .85; }
 .st-tile .st-tile__body .st-date, .st-tile .st-tile__body .st-views { color: rgba(255,255,255,.75); }
 .st-tile .st-live { background: #9a9a95; }
 .st-tile .st-live.is-live { background: #3ddc6e; }
+.st-tile .st-live { display: none; }
+.st-tile .st-date { padding-left: 0; }
