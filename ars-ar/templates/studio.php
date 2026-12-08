@@ -34,14 +34,14 @@ if ( $editing && ! $post ) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title><?php echo esc_html( 'Štúdio – ' . $s['title'] ); ?></title>
+<title>AR štúdio</title>
 <?php wp_print_styles(); // len to, čo zaradil plugin a wp_enqueue_media (téma sa tu nenačítava) ?>
 <style>:root{--accent:<?php echo esc_html( $s['accent'] ); ?>}</style>
 </head>
 <body class="ars-studio wp-core-ui<?php echo $editing ? ' is-editor' : ''; ?>">
 <?php if ( ! $editing ) : ?>
 <header class="st-top">
-	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-dot"></span><?php echo esc_html( $s['title'] ); ?> <small>štúdio</small></a>
+	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-dot"></span>AR <small>štúdio</small></a>
 	<?php if ( is_user_logged_in() ) : ?>
 		<nav class="st-nav">
 			<a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" class="<?php echo '' === $page ? 'is-active' : ''; ?>">Diela</a>
