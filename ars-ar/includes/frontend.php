@@ -25,28 +25,10 @@ add_action( 'template_redirect', function () {
 } );
 
 /** Konfigurácia pre prehrávač: poradie diel musí sedieť s poradím v súbore rozpoznávania. */
-/**
- * Engine prehrávača: predvolený AprilTag, ak má aspoň jedno aktívne dielo nastavenú značku
- * (šírku v cm), inak 8th Wall. Ostatné cez ?engine= (8thwall, tracear, encantar, mindar).
- */
+/** Engine prehrávača: encantar.js (predvolený); 8th Wall, AprilTag, TraceAR alebo MindAR cez ?engine=. */
 function ars_ar_engine() {
-	static $engine = null;
-	if ( null !== $engine ) {
-		return $engine;
-	}
 	$e = isset( $_GET['engine'] ) ? sanitize_key( wp_unslash( $_GET['engine'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	if ( in_array( $e, array( '8thwall', 'mindar', 'tracear', 'encantar', 'apriltag' ), true ) ) {
-		$engine = $e;
-		return $engine;
-	}
-	$engine = '8thwall';
-	foreach ( ars_ar_active_works() as $w ) {
-		if ( ars_ar_tag_config( $w['id'] ) ) {
-			$engine = 'apriltag';
-			break;
-		}
-	}
-	return $engine;
+	return in_array( $e, array( '8thwall', 'mindar', 'tracear', 'apriltag' ), true ) ? $e : 'encantar';
 }
 
 function ars_ar_viewer_config() {
