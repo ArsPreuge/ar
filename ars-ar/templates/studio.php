@@ -124,7 +124,7 @@ if ( $editing && ! $post ) {
 			<?php endforeach; ?>
 			<button type="button" class="st-add st-add--row" data-folder-add><?php echo $ars_plus_svg; // phpcs:ignore ?> Pridať priečinok</button>
 		</div>
-		<div class="st-head"><h1>Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
+		<div class="st-head"><h1 class="st-sub">Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
 	<?php else : ?>
 		<div class="st-head">
 			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <span class="st-crumbs__cur"><?php echo esc_html( $ars_cur->name ); ?></span> <span><?php echo count( $ars_shown ); ?></span></h1>
