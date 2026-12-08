@@ -4,7 +4,8 @@
  * Súbor zámerne neimportuje three.js – pracuje s ľubovoľným MeshBasicMaterial.
  */
 
-export const CHROMA_DEFAULTS = { on: false, color: '#00b140', tol: 18, soft: 10, spill: 50 };
+export const CHROMA_DEFAULTS = { on: false, color: '#00b140', extra: [], tol: 18, soft: 10, spill: 50 };
+export const CHROMA_MAX_EXTRA = 3;
 
 export function hexToRgb(hex) {
 	const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -18,6 +19,8 @@ export function rgbToHex(r, g, b) {
 
 const PARS = `
 uniform vec3 arsKey;
+uniform vec3 arsKeys[3];
+uniform float arsCount;
 uniform float arsOn;
 uniform float arsTol;
 uniform float arsSoft;
@@ -40,9 +43,18 @@ if ( arsOn > 0.5 ) {
 	#ifdef DECODE_VIDEO_TEXTURE
 		arsSrc = arsToSRGB( arsSrc );
 	#endif
-	vec3 arsD = arsYCC( arsSrc ) - arsYCC( arsKey );
+	vec3 arsY = arsYCC( arsSrc );
+	vec3 arsD = arsY - arsYCC( arsKey );
 	arsD.x *= 0.5; // jas váži menej ako farba – tiene na pozadí sa odstránia tiež
 	float arsDist = length( arsD );
+	// Ďalšie odstraňované farby: rozhoduje tá najbližšia.
+	for ( int i = 0; i < 3; i++ ) {
+		if ( float( i ) < arsCount ) {
+			vec3 arsE = arsY - arsYCC( arsKeys[ i ] );
+			arsE.x *= 0.5;
+			arsDist = min( arsDist, length( arsE ) );
+		}
+	}
 	float arsAlpha = smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist );
 	// Potlačenie presvitania: okraje, ktoré nesú odtieň odstraňovanej farby, sa odfarbia.
 	float arsSp = ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.15, arsDist ) ) * arsSpill;
@@ -55,8 +67,12 @@ if ( arsOn > 0.5 ) {
 /** Prevod hodnôt z administrácie (0–100) na uniformy shadera. */
 function toUniformValues(opts) {
 	const o = { ...CHROMA_DEFAULTS, ...(opts || {}) };
+	const extra = (Array.isArray(o.extra) ? o.extra : []).slice(0, 3);
+	const keys = [0, 1, 2].flatMap((i) => hexToRgb(extra[i] || o.color)); // ploché pole pre vec3[3]
 	return {
 		arsKey: hexToRgb(o.color),
+		arsKeys: keys,
+		arsCount: extra.length,
 		arsOn: o.on ? 1 : 0,
 		arsTol: (Number(o.tol) / 100) * 0.6,
 		arsSoft: (Number(o.soft) / 100) * 0.3,

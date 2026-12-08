@@ -493,7 +493,7 @@ function fadePlane(index, plane) {
 	plane.children.forEach((mesh) => {
 		const { layer, medium } = mesh.userData;
 		const on = index === current && medium.ready && elapsed >= (layer.start || 0);
-		const target = on ? 1 : 0;
+		const target = on ? (layer.alpha == null ? 1 : layer.alpha / 100) : 0;
 		const mat = mesh.material;
 		mat.opacity = layer.fade === false ? target : mat.opacity + (target - mat.opacity) * 0.18;
 	});

@@ -46,6 +46,7 @@ function ars_ar_sanitize_layer( $in, $i ) {
 		'ma'      => $ma > 0.02 && $ma < 50 ? round( $ma, 5 ) : 0,
 		'fit'     => isset( $in['fit'] ) && 'media' === $in['fit'] ? 'media' : 'target',
 		'crop'    => $crop,
+		'alpha'   => isset( $in['alpha'] ) && is_numeric( $in['alpha'] ) ? max( 0, min( 100, (int) round( $in['alpha'] ) ) ) : 100,
 		'p'       => $scene['p'],
 		'r'       => $scene['r'],
 		's'       => $scene['s'],

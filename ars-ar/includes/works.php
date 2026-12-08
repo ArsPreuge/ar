@@ -80,9 +80,17 @@ function ars_ar_sanitize_chroma( $in ) {
 	$num   = function ( $k, $def ) use ( $in ) {
 		return isset( $in[ $k ] ) && is_numeric( $in[ $k ] ) ? max( 0, min( 100, (int) round( $in[ $k ] ) ) ) : $def;
 	};
+	$extra = array();
+	foreach ( ( isset( $in['extra'] ) && is_array( $in['extra'] ) ? $in['extra'] : array() ) as $c ) {
+		$c = sanitize_hex_color( (string) $c );
+		if ( $c && count( $extra ) < 3 ) {
+			$extra[] = $c;
+		}
+	}
 	return array(
 		'on'    => ! empty( $in['on'] ),
 		'color' => $color ? $color : '#00b140',
+		'extra' => $extra,
 		'tol'   => $num( 'tol', 18 ),
 		'soft'  => $num( 'soft', 10 ),
 		'spill' => $num( 'spill', 50 ),

@@ -41,7 +41,7 @@ function init(form) {
 		crop: [0, 0, 0, 0], p: [0, 0, 0], r: [0, 0, 0], s: [1, 1], chroma: { ...CHROMA_DEFAULTS, on: false },
 		visible: true, locked: false, fade: true, sound: false, loop: false, start: 0,
 	});
-	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}) } }));
+	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}), extra: [...((l.chroma && l.chroma.extra) || [])] } }));
 
 	/* ---------- Three.js ---------- */
 
@@ -172,7 +172,7 @@ function init(form) {
 		m.mesh.scale.set(l.s[0], l.s[1], 1);
 		m.setChroma(l.chroma);
 		m.mesh.renderOrder = 10 + layers.indexOf(l);
-		m.mesh.material.opacity = l.visible ? 1 : 0;
+		m.mesh.material.opacity = l.visible ? (l.alpha == null ? 100 : l.alpha) / 100 : 0;
 		m.mesh.visible = l.visible && !!l.url;
 	}
 
@@ -351,6 +351,16 @@ function init(form) {
 		qa('[data-crop]').forEach((el) => set(el, round(l.crop[+el.dataset.crop] * 100, 1)));
 		set(q('[data-c="on"]'), l.chroma.on);
 		set(q('[data-c="color"]'), l.chroma.color);
+		const extra = l.chroma.extra || [];
+		const box = q('[data-extra]');
+		if (box.children.length !== extra.length) {
+			box.innerHTML = extra.map((c, i) => `<div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost" data-act="pick-color" data-slot="${i + 1}">Kvapkadlo</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>`).join('');
+		}
+		extra.forEach((c, i) => set(q(`[data-extra-color="${i}"]`), c));
+		q('[data-act="add-color"]').hidden = extra.length >= 3;
+		const alpha = l.alpha == null ? 100 : l.alpha;
+		set(q('[data-alpha]'), alpha);
+		q('[data-out="alpha"]').textContent = alpha;
 		['tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
 		set(q('[data-l="sound"]'), l.sound);
 		set(q('[data-l="loop"]'), l.loop);
@@ -423,6 +433,28 @@ function init(form) {
 			save();
 			fillPanel();
 		});
+	});
+
+	q('[data-extra]').addEventListener('pointerdown', (e) => { if (e.target.matches('[data-extra-color]')) pushUndo(); });
+	q('[data-extra]').addEventListener('input', (e) => {
+		const l = sel();
+		const el = e.target;
+		if (!l || !el.matches('[data-extra-color]')) return;
+		l.chroma.extra[+el.dataset.extraColor] = el.value;
+		l.chroma.on = true;
+		syncLayer(l);
+		save();
+		fillPanel();
+	});
+	const alphaEl = q('[data-alpha]');
+	alphaEl.addEventListener('pointerdown', pushUndo);
+	alphaEl.addEventListener('input', () => {
+		const l = sel();
+		if (!l) return;
+		l.alpha = parseInt(alphaEl.value, 10);
+		syncLayer(l);
+		save();
+		q('[data-out="alpha"]').textContent = l.alpha;
 	});
 
 	qa('[data-l]').forEach((el) => {
@@ -514,7 +546,33 @@ function init(form) {
 			}
 			break;
 		case 'reset-crop': if (l) { pushUndo(); l.crop = [0, 0, 0, 0]; syncLayer(l); save(); fillPanel(); } break;
-		case 'pick-color': setPicking(!picking); break;
+		case 'pick-color': {
+			const slot = +(btn.dataset.slot || 0);
+			if (picking && pickSlot === slot) setPicking(false);
+			else { pickSlot = slot; setPicking(true); }
+			break;
+		}
+		case 'add-color':
+			if (l && (l.chroma.extra || []).length < 3) {
+				pushUndo();
+				l.chroma.extra = [...(l.chroma.extra || []), '#ffffff'];
+				l.chroma.on = true;
+				syncLayer(l);
+				save();
+				fillPanel();
+				pickSlot = l.chroma.extra.length;
+				setPicking(true);
+			}
+			break;
+		case 'remove-color':
+			if (l) {
+				pushUndo();
+				l.chroma.extra = (l.chroma.extra || []).filter((c, i) => i !== +btn.dataset.slot - 1);
+				syncLayer(l);
+				save();
+				fillPanel();
+			}
+			break;
 		case 'crop-mode': setCrop(!cropping); break;
 		case 'play': togglePlay(); break;
 		case 'stop': stopClock(); break;
@@ -786,12 +844,13 @@ function init(form) {
 	const pointer = new THREE.Vector2();
 	let downAt = null;
 
+	let pickSlot = 0;
 	function setPicking(on) {
 		const l = sel();
 		picking = on && !!l && !!media[l.id];
 		form.classList.toggle('is-picking', picking);
 		q('[data-pickhint]').hidden = !picking;
-		q('[data-act="pick-color"]').classList.toggle('is-active', picking);
+		qa('[data-act="pick-color"]').forEach((b) => b.classList.toggle('is-active', picking && +(b.dataset.slot || 0) === pickSlot));
 		attachGizmo();
 	}
 
@@ -811,7 +870,8 @@ function init(form) {
 			const color = sampleLayer(l, hit.uv);
 			if (!color) return;
 			pushUndo();
-			l.chroma.color = color;
+			if (pickSlot > 0 && l.chroma.extra && l.chroma.extra.length >= pickSlot) l.chroma.extra[pickSlot - 1] = color;
+			else l.chroma.color = color;
 			l.chroma.on = true;
 			syncLayer(l);
 			save();

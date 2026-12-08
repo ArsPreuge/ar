@@ -311,3 +311,11 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-item__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bx-item .bx-item__thumb { display: flex; align-items: center; justify-content: center; }
 .bx-item .bx-item__thumb .bx-ic { width: 16px; height: 16px; }
+
+/* Priehľadnosť: ďalšie farby a priehľadnosť vrstvy */
+[data-extra] .bx-colorrow { margin-top: 8px; }
+.bx-btn--icon { flex: none; width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.bx-btn--icon .bx-ic { width: 16px; height: 16px; }
+.bx-btn--small { margin: 8px 0 4px; font-size: 13px; padding: 6px 10px; }
+.bx-sl--wide { grid-template-columns: 62px 1fr 28px 10px; margin-bottom: 10px; }
+.bx-sl output { text-align: right; color: var(--ink); }
