@@ -295,3 +295,8 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-sl input[type=range] { width: 100%; margin: 0; }
 .bx-sl input[type=number] { width: 100%; padding: 4px 6px; border: 1px solid #d4d4cf; border-radius: 7px; font-size: 13px; color: var(--ink); background: #fafaf8; text-align: right; }
 .bx-sl i { font-style: normal; }
+
+/* Prepínač 2D / 3D / Náhľad hore uprostred plátna */
+.bx-stage .bx-seg { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; background: #fff; padding: 4px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.bx-stage .bx-seg button { padding: 6px 16px; }
+.bx-msg { top: 64px; z-index: 6; }

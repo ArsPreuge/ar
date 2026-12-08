@@ -145,14 +145,14 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<span></span>
 					<button type="button" data-act="undo" title="Späť (Ctrl+Z)" disabled><i data-ic="undo"></i></button>
 				</div>
-			</div>
-			<div class="bx-bottom">
-				<button type="button" class="bx-chip" data-act="select-work"><span data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span>Dielo</button>
 				<div class="bx-seg" role="group" aria-label="Pohľad">
 					<button type="button" class="is-active" data-view="2d">2D</button>
 					<button type="button" data-view="3d">3D</button>
 					<button type="button" data-view="preview">Náhľad</button>
 				</div>
+			</div>
+			<div class="bx-bottom">
+				<button type="button" class="bx-chip" data-act="select-work"><span data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span>Dielo</button>
 			</div>
 			<div class="bx-timeline">
 				<button type="button" data-act="play" title="Prehrať"><i data-ic="play"></i></button>
