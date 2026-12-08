@@ -38,8 +38,8 @@ body.ars-studio { background: var(--bg); color: var(--ink); font: 15px/1.5 -appl
 .st-tile__text strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-tile__text small { font-size: 12px; color: var(--mute); }
 .st-status { color: #fff; }
-.st-status.is-live { color: #6fdc8c; }
-.st-status.is-live::before { content: "● "; }
+.st-live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c4c4bf; margin-right: 7px; vertical-align: 1px; }
+.st-live.is-live { background: #1fa64a; }
 .st-ibtn { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: #111; cursor: pointer; list-style: none; }
 .st-ibtn::-webkit-details-marker { display: none; }
 .st-ibtn:hover { background: #ecece8; }

@@ -99,14 +99,13 @@ if ( $editing && ! $post ) {
 				<div class="st-tile">
 					<a class="st-thumb" href="<?php echo esc_url( $ars_edit ); ?>"<?php if ( $ars_thumb ) : ?> style="background-image:url('<?php echo esc_url( $ars_thumb ); ?>')"<?php endif; ?>>
 						<span class="st-band">
-							<span><small>Stav</small><b class="st-status<?php echo $live ? ' is-live' : ''; ?>"><?php echo esc_html( $status ); ?></b></span>
+							<span><?php if ( ! $live ) : ?><small>Stav</small><b class="st-status"><?php echo esc_html( $status ); ?></b><?php endif; ?></span>
 							<span class="st-band__r"><small>Zobrazenia / 30 dní</small><b><?php echo (int) $ars_views; ?></b></span>
 						</span>
 					</a>
 					<div class="st-tile__body">
 						<div class="st-tile__text">
-							<a href="<?php echo esc_url( $ars_edit ); ?>"><strong><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
-							<small><?php echo esc_html( get_the_date( 'j. n. Y · H:i', $w['id'] ) ); ?></small>
+							<a href="<?php echo esc_url( $ars_edit ); ?>"><strong><span class="st-live<?php echo $live ? ' is-live' : ''; ?>" title="<?php echo esc_attr( $status ); ?>"></span><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
 						</div>
 						<?php if ( $ars_main && 'video' === $ars_main['type'] ) : ?>
 							<button type="button" class="st-ibtn" data-play="<?php echo esc_url( $ars_main['url'] ); ?>" title="Prehrať video" aria-label="Prehrať video"><svg class="st-ic" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
