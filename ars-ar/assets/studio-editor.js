@@ -298,8 +298,7 @@ function init(form) {
 			const th = thumbFor(l);
 			const kind = th ? '' : icon(l.type === 'image' ? 'image' : 'film');
 			li.innerHTML = `<span class="bx-item__thumb"${th ? ` style="background-image:url('${th}')"` : ''}>${kind}</span><span class="bx-item__name"></span>`
-				+ `<span class="bx-item__flags">${l.sound ? icon('sound') : ''}${l.locked ? icon('lock') : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
-				+ `<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">${icon('up')}</button><button type="button" data-move="down" title="Dozadu">${icon('down')}</button></span>`;
+				+ `<span class="bx-item__flags">${l.sound ? icon('sound') : ''}${l.locked ? icon('lock') : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`;
 			li.querySelector('.bx-item__name').textContent = l.name || 'Vrstva';
 			list.appendChild(li);
 		});
@@ -308,19 +307,55 @@ function init(form) {
 	list.addEventListener('click', (e) => {
 		const li = e.target.closest('[data-id]');
 		if (!li) return;
-		const move = e.target.closest('[data-move]');
-		if (move) {
-			const i = layers.findIndex((l) => l.id === li.dataset.id);
-			const j = move.dataset.move === 'up' ? i + 1 : i - 1;
-			if (j < 0 || j >= layers.length) return;
-			pushUndo();
-			[layers[i], layers[j]] = [layers[j], layers[i]];
-			syncAll();
-			save();
-			return;
-		}
+		if (dragJustEnded) return;
 		select(li.dataset.id);
 	});
+
+	// Poradie vrstiev ťahaním (myš aj prst). Hore v zozname = vpredu.
+	let drag = null;
+	let dragJustEnded = false;
+	list.addEventListener('pointerdown', (e) => {
+		const li = e.target.closest('[data-id]');
+		if (!li || e.button > 0) return;
+		drag = { li, y0: e.clientY, on: false, id: e.pointerId };
+	});
+	window.addEventListener('pointermove', (e) => {
+		if (!drag || e.pointerId !== drag.id) return;
+		const dy = e.clientY - drag.y0;
+		if (!drag.on) {
+			if (Math.abs(dy) < 6) return;
+			drag.on = true;
+			drag.li.classList.add('is-dragging');
+			try { list.setPointerCapture(e.pointerId); } catch (err) { /* nič */ }
+		}
+		e.preventDefault();
+		// Presuň položku v DOM, keď prejde cez stred suseda.
+		const items = [...list.querySelectorAll('[data-id]')].filter((x) => x !== drag.li);
+		let before = null;
+		for (const it of items) {
+			const r = it.getBoundingClientRect();
+			if (e.clientY < r.top + r.height / 2) { before = it; break; }
+		}
+		if (before) { if (drag.li.nextSibling !== before) list.insertBefore(drag.li, before); }
+		else if (list.lastElementChild !== drag.li) list.appendChild(drag.li);
+	}, { passive: false });
+	const endDrag = (e) => {
+		if (!drag || (e && e.pointerId !== drag.id)) return;
+		const d = drag;
+		drag = null;
+		if (!d.on) return;
+		d.li.classList.remove('is-dragging');
+		dragJustEnded = true;
+		setTimeout(() => { dragJustEnded = false; }, 0);
+		const order = [...list.querySelectorAll('[data-id]')].map((x) => x.dataset.id).reverse();
+		if (order.join() === layers.map((l) => l.id).join()) return;
+		pushUndo();
+		layers = order.map((id) => layers.find((l) => l.id === id));
+		syncAll();
+		save();
+	};
+	window.addEventListener('pointerup', endDrag);
+	window.addEventListener('pointercancel', endDrag);
 
 	function select(id) {
 		selected = id;

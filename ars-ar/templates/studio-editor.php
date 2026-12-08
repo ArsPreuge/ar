@@ -170,7 +170,6 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
 				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>
 			</div>
-			<p class="bx-hint">Hore v zozname = vpredu. Poradie meníš šípkami. Video so zvukom je označené reproduktorom.</p>
 		</aside>
 	</div>
 </form>
