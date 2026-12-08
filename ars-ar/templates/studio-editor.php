@@ -107,13 +107,15 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<summary>Priehľadnosť</summary>
 					<div class="bx-sl bx-sl--wide"><span>Vrstva</span><input type="range" min="0" max="100" step="1" data-alpha><output data-out="alpha"></output><i>%</i></div>
 					<label class="bx-check"><input type="checkbox" data-c="on"> Odstrániť farbu</label>
-					<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="0" title="Kvapkadlo"><i data-ic="pipette"></i></button></div>
+					<div class="bx-key">
+						<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="0" title="Kvapkadlo"><i data-ic="pipette"></i></button></div>
+						<label>Tolerancia <output data-out="tol"></output><input type="range" min="0" max="100" data-c="tol"></label>
+						<label>Mäkkosť okraja <output data-out="soft"></output><input type="range" min="0" max="100" data-c="soft"></label>
+						<label>Potlačiť presvit farby <output data-out="spill"></output><input type="range" min="0" max="100" data-c="spill"></label>
+					</div>
 					<div data-extra></div>
-					<button type="button" class="bx-btn bx-btn--ghost bx-btn--small" data-act="add-color">+ Pridať ďalšiu farbu</button>
 					<p class="bx-hint" data-pickhint hidden>Ťukni do vrstvy na farbu, ktorú chceš odstrániť.</p>
-					<label>Tolerancia <output data-out="tol"></output><input type="range" min="0" max="100" data-c="tol"></label>
-					<label>Mäkkosť okraja <output data-out="soft"></output><input type="range" min="0" max="100" data-c="soft"></label>
-					<label>Potlačiť presvit farby <output data-out="spill"></output><input type="range" min="0" max="100" data-c="spill"></label>
+					<button type="button" class="bx-btn bx-btn--ghost bx-btn--small" data-act="add-color">+ Pridať ďalšiu farbu</button>
 				</details>
 
 				<details open>

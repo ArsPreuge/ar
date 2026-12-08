@@ -82,10 +82,21 @@ function ars_ar_sanitize_chroma( $in ) {
 	};
 	$extra = array();
 	foreach ( ( isset( $in['extra'] ) && is_array( $in['extra'] ) ? $in['extra'] : array() ) as $c ) {
-		$c = sanitize_hex_color( (string) $c );
-		if ( $c && count( $extra ) < 3 ) {
-			$extra[] = $c;
+		// Každá ďalšia farba má vlastné nastavenia; staršie uloženia mali len hex.
+		$c  = is_array( $c ) ? $c : array( 'color' => (string) $c );
+		$hx = isset( $c['color'] ) ? sanitize_hex_color( (string) $c['color'] ) : '';
+		if ( ! $hx || count( $extra ) >= 3 ) {
+			continue;
 		}
+		$n       = function ( $k ) use ( $c, $num ) {
+			return isset( $c[ $k ] ) && is_numeric( $c[ $k ] ) ? max( 0, min( 100, (int) round( $c[ $k ] ) ) ) : $num( $k, array( 'tol' => 18, 'soft' => 10, 'spill' => 50 )[ $k ] );
+		};
+		$extra[] = array(
+			'color' => $hx,
+			'tol'   => $n( 'tol' ),
+			'soft'  => $n( 'soft' ),
+			'spill' => $n( 'spill' ),
+		);
 	}
 	return array(
 		'on'    => ! empty( $in['on'] ),

@@ -9,7 +9,7 @@ import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { TransformControls } from './vendor/three/TransformControls.js';
 
 const ver = new URL(import.meta.url).search;
-const { applyChroma, CHROMA_DEFAULTS, rgbToHex } = await import(new URL('./chroma.js' + ver, import.meta.url).href);
+const { applyChroma, CHROMA_DEFAULTS, rgbToHex, normExtra } = await import(new URL('./chroma.js' + ver, import.meta.url).href);
 const { icon } = await import(new URL('./studio-icons.js' + ver, import.meta.url).href);
 
 const form = document.querySelector('[data-bx]');
@@ -41,7 +41,7 @@ function init(form) {
 		crop: [0, 0, 0, 0], p: [0, 0, 0], r: [0, 0, 0], s: [1, 1], chroma: { ...CHROMA_DEFAULTS, on: false },
 		visible: true, locked: false, fade: true, sound: false, loop: false, start: 0,
 	});
-	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}), extra: [...((l.chroma && l.chroma.extra) || [])] } }));
+	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}), extra: ((l.chroma && l.chroma.extra) || []).map((c) => normExtra(c, l.chroma)) } }));
 
 	/* ---------- Three.js ---------- */
 
@@ -354,9 +354,13 @@ function init(form) {
 		const extra = l.chroma.extra || [];
 		const box = q('[data-extra]');
 		if (box.children.length !== extra.length) {
-			box.innerHTML = extra.map((c, i) => `<div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>`).join('');
+			const sl = (i, k, t) => `<label>${t} <output data-extra-out="${k}" data-i="${i}"></output><input type="range" min="0" max="100" data-extra-f="${k}" data-i="${i}"></label>`;
+			box.innerHTML = extra.map((c, i) => `<div class="bx-key"><div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>${sl(i, 'tol', 'Tolerancia')}${sl(i, 'soft', 'Mäkkosť okraja')}${sl(i, 'spill', 'Potlačiť presvit farby')}</div>`).join('');
 		}
-		extra.forEach((c, i) => set(q(`[data-extra-color="${i}"]`), c));
+		extra.forEach((c, i) => {
+			set(q(`[data-extra-color="${i}"]`), c.color);
+			['tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
+		});
 		q('[data-act="add-color"]').hidden = extra.length >= 3;
 		const alpha = l.alpha == null ? 100 : l.alpha;
 		set(q('[data-alpha]'), alpha);
@@ -435,12 +439,14 @@ function init(form) {
 		});
 	});
 
-	q('[data-extra]').addEventListener('pointerdown', (e) => { if (e.target.matches('[data-extra-color]')) pushUndo(); });
+	q('[data-extra]').addEventListener('pointerdown', (e) => { if (e.target.matches('[data-extra-color],[data-extra-f]')) pushUndo(); });
 	q('[data-extra]').addEventListener('input', (e) => {
 		const l = sel();
 		const el = e.target;
-		if (!l || !el.matches('[data-extra-color]')) return;
-		l.chroma.extra[+el.dataset.extraColor] = el.value;
+		if (!l) return;
+		if (el.matches('[data-extra-color]')) l.chroma.extra[+el.dataset.extraColor].color = el.value;
+		else if (el.matches('[data-extra-f]')) l.chroma.extra[+el.dataset.i][el.dataset.extraF] = parseInt(el.value, 10);
+		else return;
 		l.chroma.on = true;
 		syncLayer(l);
 		save();
@@ -555,7 +561,7 @@ function init(form) {
 		case 'add-color':
 			if (l && (l.chroma.extra || []).length < 3) {
 				pushUndo();
-				l.chroma.extra = [...(l.chroma.extra || []), '#ffffff'];
+				l.chroma.extra = [...(l.chroma.extra || []), normExtra('#ffffff', l.chroma)];
 				l.chroma.on = true;
 				syncLayer(l);
 				save();
@@ -870,7 +876,7 @@ function init(form) {
 			const color = sampleLayer(l, hit.uv);
 			if (!color) return;
 			pushUndo();
-			if (pickSlot > 0 && l.chroma.extra && l.chroma.extra.length >= pickSlot) l.chroma.extra[pickSlot - 1] = color;
+			if (pickSlot > 0 && l.chroma.extra && l.chroma.extra.length >= pickSlot) l.chroma.extra[pickSlot - 1].color = color;
 			else l.chroma.color = color;
 			l.chroma.on = true;
 			syncLayer(l);

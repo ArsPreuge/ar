@@ -313,7 +313,9 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-item .bx-item__thumb .bx-ic { width: 16px; height: 16px; }
 
 /* Priehľadnosť: ďalšie farby a priehľadnosť vrstvy */
-[data-extra] .bx-colorrow { margin-top: 8px; }
+.bx-key { border: 1px solid #e3e3de; border-radius: 10px; padding: 10px 12px 4px; margin: 10px 0; }
+.bx-key .bx-colorrow { margin-bottom: 6px; }
+.bx-key-del { margin-left: auto !important; }
 .bx-btn--icon { flex: none; width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .bx-btn--icon .bx-ic { width: 16px; height: 16px; }
 .bx-btn--small { margin: 8px 0 4px; font-size: 13px; padding: 6px 10px; }
