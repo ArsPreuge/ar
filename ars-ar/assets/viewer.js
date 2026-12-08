@@ -35,6 +35,7 @@ function track(event, data = {}, beacon = false) {
 }
 
 track('visit');
+captureCamera(); // čo najskôr, ešte pred načítaním enginu
 
 /* ---------- Obrazovky ---------- */
 
@@ -62,10 +63,39 @@ function captureCamera() {
 		return s;
 	};
 	md.__arsCap = true;
+	// 8th Wall na iOS si môže uložiť getUserMedia skôr – stream zachytíme aj pri priradení do <video>.
+	try {
+		const desc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'srcObject');
+		if (desc && desc.set && !HTMLMediaElement.prototype.__arsCap) {
+			Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', {
+				configurable: true,
+				enumerable: desc.enumerable,
+				get() { return desc.get.call(this); },
+				set(v) {
+					try {
+						const t = v && v.getVideoTracks && v.getVideoTracks()[0];
+						if (t) camTrack = t;
+					} catch (e) { /* nič */ }
+					desc.set.call(this, v);
+				},
+			});
+			HTMLMediaElement.prototype.__arsCap = true;
+		}
+	} catch (e) { /* nepodporované */ }
 }
 
 function liveTrack() {
-	return camTrack && camTrack.readyState === 'live' ? camTrack : null;
+	if (camTrack && camTrack.readyState === 'live') return camTrack;
+	// Záloha: nájdi živú kameru v ľubovoľnom <video> na stránke.
+	for (const v of document.querySelectorAll('video')) {
+		const so = v.srcObject;
+		const t = so && so.getVideoTracks && so.getVideoTracks().find((x) => x.readyState === 'live');
+		if (t) {
+			camTrack = t;
+			return t;
+		}
+	}
+	return null;
 }
 
 async function setZoom(z) {
