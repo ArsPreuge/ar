@@ -354,7 +354,7 @@ function init(form) {
 		const extra = l.chroma.extra || [];
 		const box = q('[data-extra]');
 		if (box.children.length !== extra.length) {
-			box.innerHTML = extra.map((c, i) => `<div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost" data-act="pick-color" data-slot="${i + 1}">Kvapkadlo</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>`).join('');
+			box.innerHTML = extra.map((c, i) => `<div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>`).join('');
 		}
 		extra.forEach((c, i) => set(q(`[data-extra-color="${i}"]`), c));
 		q('[data-act="add-color"]').hidden = extra.length >= 3;
