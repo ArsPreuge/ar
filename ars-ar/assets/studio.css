@@ -371,3 +371,14 @@ body.is-dragging .st-tile { opacity: .85; }
 }
 .bx-stage .bx-seg button:not(.is-active) { background: transparent; }
 .bx-add .bx-btn:focus { outline: none; }
+/* Jemný farebný gradient v pozadí prehľadu (tóny sgrafít: terakota, piesok, šalvia, modrosivá). */
+body.ars-studio:not(.is-editor) {
+	background-color: #f4f2ee;
+	background-image:
+		radial-gradient(60vw 50vw at 0% 0%, rgba(232, 140, 100, .34), transparent 60%),
+		radial-gradient(50vw 45vw at 100% 10%, rgba(120, 160, 195, .32), transparent 60%),
+		radial-gradient(55vw 50vw at 85% 100%, rgba(150, 180, 130, .30), transparent 60%),
+		radial-gradient(45vw 40vw at 10% 95%, rgba(230, 190, 120, .32), transparent 60%);
+	background-attachment: fixed;
+	min-height: 100vh;
+}
