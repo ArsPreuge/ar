@@ -87,7 +87,7 @@ add_action( 'admin_post_ars_ar_studio_delete', function () {
 		wp_die( 'Nemáš oprávnenie.' );
 	}
 	wp_trash_post( $post_id );
-	wp_safe_redirect( ars_ar_studio_url( array( 'zmazane' => 1 ) ) );
+	wp_safe_redirect( ars_ar_studio_url( array_filter( array( 'zmazane' => 1, 'priecinok' => absint( $_GET['priecinok'] ?? 0 ) ) ) ) );
 	exit;
 } );
 

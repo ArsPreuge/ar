@@ -87,42 +87,125 @@ if ( $editing && ! $post ) {
 	<?php if ( isset( $_GET['zmazane'] ) ) : ?>
 		<div class="st-notice">Dielo je v koši.</div>
 	<?php endif; ?>
-	<div class="st-head">
-		<h1>Diela <span><?php echo count( $works ); ?></span></h1>
-		<a class="button button-primary button-large" href="<?php echo esc_url( ars_ar_studio_url( array( 'dielo' => 'nove' ) ) ); ?>">+ Pridať dielo</a>
-	</div>
-	<?php if ( ! $works ) : ?>
-		<p class="st-empty">Zatiaľ tu nie je žiadne dielo. Začni tlačidlom Pridať dielo: nahraj fotku diela a video, ktoré sa na ňom prehrá.</p>
-	<?php else : ?>
-		<div class="st-grid">
-			<?php foreach ( $works as $w ) : ?>
-				<?php
-				$img    = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
-				$nl     = count( ars_ar_viewer_layers( $w['id'] ) );
-				$live   = $w['active'] && $nl && $img && get_post_status( $w['id'] ) === 'publish';
-				$status = $live ? 'naživo' : ( ! $img ? 'chýba fotka' : ( ! $nl ? 'bez vrstiev' : 'vypnuté' ) );
-				?>
-				<?php
-				$ars_edit  = ars_ar_studio_url( array( 'dielo' => $w['id'] ) );
-				$ars_views = function_exists( 'ars_ar_work_found_count' ) ? ars_ar_work_found_count( $w['id'], 30 ) : 0;
-				// Náhľad ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a bez ich skriptov ostane prázdny.
-				$ars_thumb = $w['target_id'] ? wp_get_attachment_image_url( $w['target_id'], 'medium_large' ) : '';
-				$ars_thumb = $ars_thumb ? $ars_thumb : ( $img ? $img['url'] : '' );
-				?>
-				<div class="st-tile">
-					<a class="st-del" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $w['id'] ), 'ars_ar_studio_delete_' . $w['id'] ) ); ?>" title="Zmazať dielo" aria-label="Zmazať dielo" onclick="return confirm('Presunúť dielo „<?php echo esc_js( $w['title'] ); ?>“ do koša?')"><svg class="st-ic" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></svg></a>
-					<a class="st-thumb" href="<?php echo esc_url( $ars_edit ); ?>"<?php if ( $ars_thumb ) : ?> style="background-image:url('<?php echo esc_url( $ars_thumb ); ?>')"<?php endif; ?>>
-					</a>
-					<div class="st-tile__body">
-						<div class="st-tile__text">
-							<a href="<?php echo esc_url( $ars_edit ); ?>"><strong><span class="st-live<?php echo $live ? ' is-live' : ''; ?>" title="<?php echo esc_attr( $status ); ?>"></span><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
-						</div>
-						<span class="st-views" title="Zobrazenia za posledných 30 dní"><svg class="st-ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><?php echo esc_html( number_format_i18n( $ars_views ) ); ?></span>
-					</div>
-				</div>
+	<?php
+	$ars_folders = ars_ar_folders();
+	$ars_fid     = absint( $_GET['priecinok'] ?? 0 );
+	$ars_cur     = $ars_fid ? get_term( $ars_fid, ARS_AR_FOLDER ) : null;
+	if ( ! $ars_cur || is_wp_error( $ars_cur ) ) {
+		$ars_fid = 0;
+		$ars_cur = null;
+	}
+	$ars_counts = array();
+	$ars_shown  = array();
+	foreach ( $works as $w ) {
+		$f                = ars_ar_work_folder( $w['id'] );
+		$ars_counts[ $f ] = ( $ars_counts[ $f ] ?? 0 ) + 1;
+		if ( $f === $ars_fid ) {
+			$ars_shown[] = $w;
+		}
+	}
+	$ars_folder_svg = '<svg class="st-ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+	$ars_plus_svg   = '<svg class="st-ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+	?>
+	<form id="st-ff" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" hidden>
+		<?php wp_nonce_field( 'ars_ar_folders' ); ?>
+		<input type="hidden" name="action"><input type="hidden" name="name"><input type="hidden" name="priecinok"><input type="hidden" name="dielo"><input type="hidden" name="spat" value="<?php echo (int) $ars_fid; ?>">
+	</form>
+
+	<?php if ( ! $ars_cur ) : ?>
+		<div class="st-head"><h2 class="st-sub">Priečinky</h2></div>
+		<div class="st-grid st-grid--folders">
+			<button type="button" class="st-add st-add--row" data-folder-add><?php echo $ars_plus_svg; // phpcs:ignore ?> Pridať priečinok</button>
+			<?php foreach ( $ars_folders as $f ) : ?>
+				<a class="st-folder" href="<?php echo esc_url( ars_ar_studio_url( array( 'priecinok' => $f->term_id ) ) ); ?>" data-drop="<?php echo (int) $f->term_id; ?>">
+					<?php echo $ars_folder_svg; // phpcs:ignore ?>
+					<span class="st-folder__name"><?php echo esc_html( $f->name ); ?></span>
+					<span class="st-folder__n"><?php echo (int) ( $ars_counts[ $f->term_id ] ?? 0 ); ?></span>
+				</a>
 			<?php endforeach; ?>
 		</div>
+		<div class="st-head"><h1>Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
+	<?php else : ?>
+		<div class="st-head">
+			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <?php echo esc_html( $ars_cur->name ); ?> <span><?php echo count( $ars_shown ); ?></span></h1>
+			<div class="st-head__actions">
+				<button type="button" class="st-link" data-folder-rename="<?php echo (int) $ars_fid; ?>" data-name="<?php echo esc_attr( $ars_cur->name ); ?>">Premenovať</button>
+				<button type="button" class="st-link st-link--danger" data-folder-delete="<?php echo (int) $ars_fid; ?>">Zmazať priečinok</button>
+			</div>
+		</div>
 	<?php endif; ?>
+
+	<div class="st-grid">
+		<a class="st-add" href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'dielo' => 'nove', 'priecinok' => $ars_fid ) ) ) ); ?>"><?php echo $ars_plus_svg; // phpcs:ignore ?><span>Pridať dielo</span></a>
+		<?php foreach ( $ars_shown as $w ) : ?>
+			<?php
+			$img       = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
+			$nl        = count( ars_ar_viewer_layers( $w['id'] ) );
+			$live      = $w['active'] && $nl && $img && get_post_status( $w['id'] ) === 'publish';
+			$status    = $live ? 'naživo' : ( ! $img ? 'chýba fotka' : ( ! $nl ? 'bez vrstiev' : 'vypnuté' ) );
+			$ars_edit  = ars_ar_studio_url( array( 'dielo' => $w['id'] ) );
+			$ars_views = function_exists( 'ars_ar_work_found_count' ) ? ars_ar_work_found_count( $w['id'], 30 ) : 0;
+			// Náhľad ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a bez ich skriptov ostane prázdny.
+			$ars_thumb = $w['target_id'] ? wp_get_attachment_image_url( $w['target_id'], 'medium_large' ) : '';
+			$ars_thumb = $ars_thumb ? $ars_thumb : ( $img ? $img['url'] : '' );
+			?>
+			<div class="st-tile" draggable="true" data-work="<?php echo (int) $w['id']; ?>">
+				<a class="st-del" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $w['id'] . ( $ars_fid ? '&priecinok=' . $ars_fid : '' ) ), 'ars_ar_studio_delete_' . $w['id'] ) ); ?>" title="Zmazať dielo" aria-label="Zmazať dielo" onclick="return confirm('Presunúť dielo „<?php echo esc_js( $w['title'] ); ?>“ do koša?')"><svg class="st-ic" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></svg></a>
+				<a class="st-thumb" draggable="false" href="<?php echo esc_url( $ars_edit ); ?>"<?php if ( $ars_thumb ) : ?> style="background-image:url('<?php echo esc_url( $ars_thumb ); ?>')"<?php endif; ?>></a>
+				<div class="st-tile__body">
+					<div class="st-tile__text">
+						<a draggable="false" href="<?php echo esc_url( $ars_edit ); ?>"><strong><span class="st-live<?php echo $live ? ' is-live' : ''; ?>" title="<?php echo esc_attr( $status ); ?>"></span><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
+					</div>
+					<span class="st-views" title="Zobrazenia za posledných 30 dní"><svg class="st-ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><?php echo esc_html( number_format_i18n( $ars_views ) ); ?></span>
+				</div>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	<?php if ( $ars_folders || $ars_cur ) : ?>
+		<p class="st-tip">Dielo presunieš do priečinka tak, že jeho dlaždicu potiahneš na priečinok<?php echo $ars_cur ? ' (alebo na „Diela“ hore, ak ho chceš z priečinka vybrať)' : ''; ?>. Priečinok sa dá zmeniť aj v úprave diela.</p>
+	<?php endif; ?>
+	<script>
+	(function () {
+		var f = document.getElementById('st-ff');
+		function send(action, data) {
+			f.action.value = action;
+			Object.keys(data).forEach(function (k) { f.elements[k].value = data[k]; });
+			f.submit();
+		}
+		document.addEventListener('click', function (e) {
+			var b = e.target.closest('[data-folder-add],[data-folder-rename],[data-folder-delete]');
+			if (!b) return;
+			if (b.hasAttribute('data-folder-add')) {
+				var n = prompt('Názov priečinka');
+				if (n && n.trim()) send('ars_ar_folder_add', { name: n.trim() });
+			} else if (b.hasAttribute('data-folder-rename')) {
+				var r = prompt('Nový názov priečinka', b.dataset.name);
+				if (r && r.trim()) send('ars_ar_folder_rename', { name: r.trim(), priecinok: b.dataset.folderRename });
+			} else if (confirm('Zmazať priečinok? Diela v ňom ostanú, len budú bez priečinka.')) {
+				send('ars_ar_folder_delete', { priecinok: b.dataset.folderDelete });
+			}
+		});
+		var dragged = null;
+		document.addEventListener('dragstart', function (e) {
+			var t = e.target.closest && e.target.closest('[data-work]');
+			if (!t) return;
+			dragged = t.dataset.work;
+			e.dataTransfer.setData('text/plain', dragged);
+			e.dataTransfer.effectAllowed = 'move';
+			document.body.classList.add('is-dragging');
+		});
+		document.addEventListener('dragend', function () { document.body.classList.remove('is-dragging'); dragged = null; });
+		document.querySelectorAll('[data-drop]').forEach(function (z) {
+			z.addEventListener('dragover', function (e) { if (dragged) { e.preventDefault(); z.classList.add('is-over'); } });
+			z.addEventListener('dragleave', function () { z.classList.remove('is-over'); });
+			z.addEventListener('drop', function (e) {
+				e.preventDefault();
+				z.classList.remove('is-over');
+				if (dragged) send('ars_ar_folder_move', { dielo: dragged, priecinok: z.dataset.drop });
+			});
+		});
+	})();
+	</script>
 	<?php // phpcs:enable ?>
 <?php endif; ?>
 </main>

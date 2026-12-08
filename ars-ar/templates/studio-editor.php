@@ -21,7 +21,10 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 	<input type="hidden" name="ars_target_id" value="<?php echo esc_attr( $ars_w['target_id'] ); ?>">
 
 	<header class="bx-top">
-		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url() ); ?>" title="Všetky diela"><i data-ic="back"></i></a>
+		<?php
+		$ars_folder = $post->ID ? ars_ar_work_folder( $post->ID ) : absint( $_GET['priecinok'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		?>
+		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url( $ars_folder ? array( 'priecinok' => $ars_folder ) : array() ) ); ?>" title="Späť na diela"><i data-ic="back"></i></a>
 		<input type="text" name="post_title" class="bx-title" value="<?php echo esc_attr( $post->post_title ); ?>" placeholder="Názov diela" required>
 		<label class="bx-switch" title="Dielo je aktívne v galérii"><input type="checkbox" name="ars_active" value="1" <?php checked( $ars_w['active'] ); ?>><span></span> Naživo</label>
 		<span class="bx-dirty" data-dirty hidden>Neuložené zmeny</span>
@@ -36,6 +39,12 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				<div class="bx-trigger" data-trigger-preview><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php else : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
 				<button type="button" class="bx-btn" data-act="pick-target">Vybrať fotku diela</button>
 				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná. Odfoť ho rovno spredu, bez okolia a odleskov.</p>
+				<label class="bx-field">Priečinok<select name="ars_folder">
+					<option value="0">Bez priečinka</option>
+					<?php foreach ( ars_ar_folders() as $ars_f ) : ?>
+						<option value="<?php echo (int) $ars_f->term_id; ?>" <?php selected( $ars_folder, $ars_f->term_id ); ?>><?php echo esc_html( $ars_f->name ); ?></option>
+					<?php endforeach; ?>
+				</select></label>
 				<details open>
 					<summary>Odkaz pod videom</summary>
 					<label>Adresa „viac o diele“<input type="url" name="ars_link" value="<?php echo esc_attr( $ars_w['link'] ); ?>" placeholder="https://"></label>

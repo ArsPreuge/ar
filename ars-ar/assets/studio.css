@@ -233,3 +233,26 @@ body.is-editor { overflow: hidden; }
 @media (hover: none) { .st-del { opacity: 1; } }
 .st-views { display: inline-flex; align-items: center; gap: 5px; padding-right: 6px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .st-views .st-ic { width: 16px; height: 16px; }
+
+/* Priečinky a pridávanie: len obrys */
+.st-sub { margin: 0; font-size: 20px; }
+.st-grid--folders { margin-bottom: 34px; }
+.ars-studio .st-folder, .st-add { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1.5px solid #cfcfca; border-radius: 14px; background: transparent; color: var(--ink); text-decoration: none; font: inherit; font-size: 15px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.ars-studio .st-folder:hover, .ars-studio .st-add:hover { border-color: #111; }
+.st-folder__name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-folder__n { color: var(--mute); font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-folder.is-over, .st-crumbs a.is-over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ars-studio .st-add { border-style: dashed; color: var(--mute); }
+.ars-studio .st-add:hover { color: var(--ink); }
+.st-grid > .st-add:not(.st-add--row) { flex-direction: column; justify-content: center; min-height: 200px; gap: 8px; }
+.st-grid > .st-add:not(.st-add--row) .st-ic { width: 28px; height: 28px; }
+.st-crumbs a { text-decoration: none; color: var(--mute); border: 1.5px solid transparent; border-radius: 8px; padding: 0 4px; }
+.st-crumbs a:hover { color: var(--ink); }
+.st-crumbs__sep { color: var(--mute); font-weight: 400; margin: 0 2px; }
+.st-head__actions { display: flex; gap: 16px; }
+.st-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--mute); cursor: pointer; }
+.st-link:hover { color: var(--ink); }
+.st-link--danger:hover { color: #d63638; }
+.st-tile[draggable=true] { cursor: grab; }
+body.is-dragging .st-tile { opacity: .85; }
+.st-tip { color: var(--mute); font-size: 13px; margin-top: 18px; }
