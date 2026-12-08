@@ -260,6 +260,30 @@ function init(form) {
 	/* ---------- Zoznam vrstiev ---------- */
 
 	const list = q('[data-list]');
+	// Náhľady vrstiev v zozname: obrázok priamo, z videa jedna snímka (raz, uložená).
+	const thumbs = {};
+	function thumbFor(l) {
+		if (!l.url) return '';
+		if (l.type === 'image') return l.url;
+		if (thumbs[l.url] !== undefined) return thumbs[l.url];
+		thumbs[l.url] = '';
+		const v = document.createElement('video');
+		v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
+		v.addEventListener('loadeddata', () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); }, { once: true });
+		v.addEventListener('seeked', () => {
+			try {
+				const c = document.createElement('canvas');
+				c.width = 96; c.height = Math.max(1, Math.round(96 * v.videoHeight / v.videoWidth)) || 54;
+				c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+				thumbs[l.url] = c.toDataURL('image/jpeg', 0.7);
+				renderList();
+			} catch (e) { /* iný pôvod videa – ostane ikona */ }
+			v.removeAttribute('src'); v.load();
+		}, { once: true });
+		v.src = l.url;
+		return '';
+	}
+
 	function renderList() {
 		list.innerHTML = '';
 		const workItem = q('.bx-item--work');
@@ -269,8 +293,9 @@ function init(form) {
 			const li = document.createElement('li');
 			li.className = 'bx-item' + (l.id === selected ? ' is-selected' : '') + (l.visible ? '' : ' is-hidden');
 			li.dataset.id = l.id;
-			const kind = icon(l.type === 'image' ? 'image' : 'film');
-			li.innerHTML = `<span class="bx-item__icon">${kind}</span><span class="bx-item__name"></span>`
+			const th = thumbFor(l);
+			const kind = th ? `<img src="${th}" alt="">` : icon(l.type === 'image' ? 'image' : 'film');
+			li.innerHTML = `<span class="bx-item__thumb">${kind}</span><span class="bx-item__name"></span>`
 				+ `<span class="bx-item__flags">${l.sound ? icon('sound') : ''}${l.locked ? icon('lock') : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
 				+ `<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">${icon('up')}</button><button type="button" data-move="down" title="Dozadu">${icon('down')}</button></span>`;
 			li.querySelector('.bx-item__name').textContent = l.name || 'Vrstva';

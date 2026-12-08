@@ -306,6 +306,8 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-side .bx-sl input[type=number]:focus { outline: none; box-shadow: inset 0 -1px 0 var(--ink); }
 
 /* Dielo ako spodná položka v zozname vrstiev */
-.bx-item--work { width: 100%; margin: -4px 0 12px; font: inherit; font-size: 14px; text-align: left; color: var(--ink); }
+.bx-item--work { width: 100%; margin: 0 0 8px; font: inherit; font-size: 14px; text-align: left; color: var(--ink); }
 .bx-item__thumb { width: 34px; height: 26px; border-radius: 5px; overflow: hidden; background: #ddd; flex: none; }
 .bx-item__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bx-item .bx-item__thumb { display: flex; align-items: center; justify-content: center; }
+.bx-item .bx-item__thumb .bx-ic { width: 16px; height: 16px; }

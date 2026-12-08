@@ -163,8 +163,8 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 		<!-- Vrstvy -->
 		<aside class="bx-side bx-layers">
 			<h3>Vrstvy</h3>
-			<ol class="bx-list" data-list></ol>
 			<button type="button" class="bx-item bx-item--work" data-act="select-work" title="Fotka diela – podklad pod všetkými vrstvami"><span class="bx-item__thumb" data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span><span class="bx-item__name">Dielo</span></button>
+			<ol class="bx-list" data-list></ol>
 			<div class="bx-add">
 				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
 				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>
