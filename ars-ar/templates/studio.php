@@ -115,7 +115,6 @@ if ( $editing && ! $post ) {
 	<?php if ( ! $ars_cur ) : ?>
 		<div class="st-head"><h2 class="st-sub">Priečinky</h2></div>
 		<div class="st-grid st-grid--folders">
-			<button type="button" class="st-add st-add--row" data-folder-add><?php echo $ars_plus_svg; // phpcs:ignore ?> Pridať priečinok</button>
 			<?php foreach ( $ars_folders as $f ) : ?>
 				<a class="st-folder" href="<?php echo esc_url( ars_ar_studio_url( array( 'priecinok' => $f->term_id ) ) ); ?>" data-drop="<?php echo (int) $f->term_id; ?>">
 					<?php echo $ars_folder_svg; // phpcs:ignore ?>
@@ -123,6 +122,7 @@ if ( $editing && ! $post ) {
 					<span class="st-folder__n"><?php echo (int) ( $ars_counts[ $f->term_id ] ?? 0 ); ?></span>
 				</a>
 			<?php endforeach; ?>
+			<button type="button" class="st-add st-add--row" data-folder-add><?php echo $ars_plus_svg; // phpcs:ignore ?> Pridať priečinok</button>
 		</div>
 		<div class="st-head"><h1>Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
 	<?php else : ?>
@@ -136,7 +136,6 @@ if ( $editing && ! $post ) {
 	<?php endif; ?>
 
 	<div class="st-grid">
-		<a class="st-add" href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'dielo' => 'nove', 'priecinok' => $ars_fid ) ) ) ); ?>"><?php echo $ars_plus_svg; // phpcs:ignore ?><span>Pridať dielo</span></a>
 		<?php foreach ( $ars_shown as $w ) : ?>
 			<?php
 			$img       = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
@@ -160,6 +159,7 @@ if ( $editing && ! $post ) {
 				</div>
 			</div>
 		<?php endforeach; ?>
+		<a class="st-add" href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'dielo' => 'nove', 'priecinok' => $ars_fid ) ) ) ); ?>"><?php echo $ars_plus_svg; // phpcs:ignore ?><span>Pridať dielo</span></a>
 	</div>
 	<?php if ( $ars_folders || $ars_cur ) : ?>
 		<p class="st-tip">Dielo presunieš do priečinka tak, že jeho dlaždicu potiahneš na priečinok<?php echo $ars_cur ? ' (alebo na „Diela“ hore, ak ho chceš z priečinka vybrať)' : ''; ?>. Priečinok sa dá zmeniť aj v úprave diela.</p>
