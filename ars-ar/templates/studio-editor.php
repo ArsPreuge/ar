@@ -107,14 +107,14 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					</div>
 				</details>
 
-				<details open>
+				<details>
 					<summary>Priehľadnosť</summary>
 					<div data-keys></div>
 					<p class="bx-hint" data-pickhint hidden>Ťukni do vrstvy na farbu, ktorú chceš odstrániť.</p>
 					<button type="button" class="bx-btn bx-btn--ghost bx-btn--small" data-act="add-color">+ Pridať ďalšiu farbu</button>
 				</details>
 
-				<details open>
+				<details>
 					<summary>Orez</summary>
 					<div class="bx-sl"><span>Vľavo</span><input type="range" min="0" max="95" step="0.5" data-crop="0"><input type="number" step="any" min="0" max="95" data-crop="0"><i>%</i></div>
 					<div class="bx-sl"><span>Vpravo</span><input type="range" min="0" max="95" step="0.5" data-crop="2"><input type="number" step="any" min="0" max="95" data-crop="2"><i>%</i></div>
@@ -127,7 +127,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<select data-f="fit" hidden><option value="target">target</option><option value="media">media</option></select>
 				</details>
 
-				<details open>
+				<details>
 					<summary>Prehrávanie</summary>
 					<label class="bx-check" data-only="video"><input type="checkbox" data-l="sound"> Zvuk</label>
 					<div class="bx-sl" data-only="video" data-vol><span>Hlasitosť</span><input type="range" min="0" max="100" step="1" data-l="volume"><input type="number" step="1" min="0" max="100" data-l="volume"><i>%</i></div>
