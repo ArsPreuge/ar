@@ -366,3 +366,6 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-row2--btns .bx-btn { margin: 0; }
 .bx-side summary:focus { outline: none; }
 .bx-side summary:focus-visible { outline: 2px solid rgba(52,120,246,.4); outline-offset: 2px; border-radius: 4px; }
+@media (min-width: 1001px) {
+	.bx-floatbar, .bx-stage .bx-seg { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255,255,255,.6); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.14); }
+}
