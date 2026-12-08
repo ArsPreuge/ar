@@ -53,7 +53,8 @@ function ars_ar_needs_compile() {
 add_action( 'admin_menu', function () {
 	$parent = 'edit.php?post_type=' . ARS_AR_CPT;
 	// Súbor rozpoznávania potrebuje len MindAR. Pri ostatných enginoch je stránka skrytá z menu (adresa funguje ďalej).
-	add_submenu_page( 'mindar' === ars_ar_setting( 'engine' ) ? $parent : '', 'Rozpoznávanie (len MindAR)', 'Rozpoznávanie (MindAR)', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
+	// Stránka kompilácie pre MindAR je bez položky v menu (Tomáš ju nechce); dostupná len priamou adresou.
+	add_submenu_page( '', 'Rozpoznávanie (len MindAR)', 'Rozpoznávanie (MindAR)', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
 	add_submenu_page( $parent, 'Štatistiky', 'Štatistiky', 'edit_posts', 'ars-ar-stats', 'ars_ar_render_stats_page' );
 	add_submenu_page( $parent, 'Nastavenia a QR kód', 'Nastavenia a QR', 'manage_options', 'ars-ar-settings', 'ars_ar_render_settings_page' );
 } );
