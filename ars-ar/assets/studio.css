@@ -420,3 +420,5 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .bx-delwork .bx-danger { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; text-decoration: none; opacity: .8; }
 .bx-delwork .bx-danger:hover { opacity: 1; }
 .bx-delwork .bx-ic { width: 14px; height: 14px; }
+.bx-delwork .bx-danger { display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid rgba(196, 43, 28, .35); border-radius: 10px; background: rgba(255,255,255,.55); color: #c42b1c; font-size: 14px; opacity: 1; }
+.bx-delwork .bx-danger:hover { background: #c42b1c; border-color: #c42b1c; color: #fff; }
