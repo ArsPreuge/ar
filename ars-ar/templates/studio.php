@@ -118,6 +118,8 @@ if ( $editing && ! $post ) {
 	<?php endif; ?>
 	<?php
 	$ars_folders = ars_ar_folders();
+	$ars_autor   = current_user_can( 'edit_others_posts' ) ? absint( $_GET['autor'] ?? 0 ) : 0;
+	$ars_authors = current_user_can( 'edit_others_posts' ) ? ars_ar_studio_authors() : array();
 	$ars_fid     = absint( $_GET['priecinok'] ?? 0 );
 	$ars_cur     = $ars_fid ? get_term( $ars_fid, ARS_AR_FOLDER ) : null;
 	if ( ! $ars_cur || is_wp_error( $ars_cur ) ) {
@@ -145,7 +147,7 @@ if ( $editing && ! $post ) {
 		<div class="st-head"><h2 class="st-sub">Priečinky</h2></div>
 		<div class="st-grid st-grid--folders">
 			<?php foreach ( $ars_folders as $f ) : ?>
-				<a class="st-folder" href="<?php echo esc_url( ars_ar_studio_url( array( 'priecinok' => $f->term_id ) ) ); ?>" data-drop="<?php echo (int) $f->term_id; ?>">
+				<a class="st-folder" href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'priecinok' => $f->term_id, 'autor' => $ars_autor ) ) ) ); ?>" data-drop="<?php echo (int) $f->term_id; ?>">
 					<?php echo $ars_folder_svg; // phpcs:ignore ?>
 					<span class="st-folder__name"><?php echo esc_html( $f->name ); ?></span>
 					<span class="st-folder__n"><?php echo (int) ( $ars_counts[ $f->term_id ] ?? 0 ); ?></span>
@@ -153,10 +155,19 @@ if ( $editing && ! $post ) {
 			<?php endforeach; ?>
 			<button type="button" class="st-add st-add--row" data-folder-add><?php echo $ars_plus_svg; // phpcs:ignore ?> Pridať priečinok</button>
 		</div>
-		<div class="st-head"><h1 class="st-sub">Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
+		<div class="st-head"><h1 class="st-sub">Diela <span><?php echo count( $ars_shown ); ?></span></h1>
+			<?php if ( count( $ars_authors ) > 1 ) : ?>
+				<select class="st-authorfilter" onchange="location.href=this.value" aria-label="Autor">
+					<option value="<?php echo esc_url( ars_ar_studio_url() ); ?>">Všetci autori</option>
+					<?php foreach ( $ars_authors as $ars_u ) : ?>
+						<option value="<?php echo esc_url( ars_ar_studio_url( array( 'autor' => $ars_u->ID ) ) ); ?>" <?php selected( $ars_autor, (int) $ars_u->ID ); ?>><?php echo esc_html( $ars_u->display_name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
+		</div>
 	<?php else : ?>
 		<div class="st-head">
-			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <span class="st-crumbs__cur"><?php echo esc_html( $ars_cur->name ); ?></span> <span><?php echo count( $ars_shown ); ?></span></h1>
+			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'autor' => $ars_autor ) ) ) ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <span class="st-crumbs__cur"><?php echo esc_html( $ars_cur->name ); ?></span> <span><?php echo count( $ars_shown ); ?></span></h1>
 			<div class="st-head__actions">
 				<button type="button" class="st-link" data-folder-rename="<?php echo (int) $ars_fid; ?>" data-name="<?php echo esc_attr( $ars_cur->name ); ?>">Premenovať</button>
 				<button type="button" class="st-link st-link--danger" data-folder-delete="<?php echo (int) $ars_fid; ?>">Zmazať priečinok</button>

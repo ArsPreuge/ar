@@ -24,7 +24,38 @@ add_action( 'init', function () {
 /** Všetky priečinky (aj prázdne), zoradené podľa názvu. */
 function ars_ar_folders() {
 	$terms = get_terms( array( 'taxonomy' => ARS_AR_FOLDER, 'hide_empty' => false, 'orderby' => 'name' ) );
-	return is_wp_error( $terms ) ? array() : $terms;
+	if ( is_wp_error( $terms ) ) {
+		return array();
+	}
+	return array_values( array_filter( $terms, function ( $t ) {
+		return ars_ar_can_folder( $t->term_id );
+	} ) );
+}
+
+/**
+ * Môže používateľ vidieť a meniť priečinok? Správca/editor všetky,
+ * autor len svoje (ktoré založil) alebo tie, v ktorých má svoje dielo.
+ */
+function ars_ar_can_folder( $term_id ) {
+	if ( current_user_can( 'edit_others_posts' ) ) {
+		return true;
+	}
+	$uid = get_current_user_id();
+	if ( ! $uid ) {
+		return false;
+	}
+	if ( (int) get_term_meta( $term_id, '_ars_owner', true ) === $uid ) {
+		return true;
+	}
+	$own = get_posts( array(
+		'post_type'      => ARS_AR_CPT,
+		'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+		'author'         => $uid,
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+		'tax_query'      => array( array( 'taxonomy' => ARS_AR_FOLDER, 'terms' => (int) $term_id ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+	) );
+	return ! empty( $own );
 }
 
 /** ID priečinka diela (0 = bez priečinka). */
@@ -36,7 +67,7 @@ function ars_ar_work_folder( $post_id ) {
 /** Zaradí dielo do priečinka (0 = vyradí). */
 function ars_ar_set_work_folder( $post_id, $folder_id ) {
 	$folder_id = absint( $folder_id );
-	if ( $folder_id && ! term_exists( $folder_id, ARS_AR_FOLDER ) ) {
+	if ( $folder_id && ( ! term_exists( $folder_id, ARS_AR_FOLDER ) || ! ars_ar_can_folder( $folder_id ) ) ) {
 		$folder_id = 0;
 	}
 	wp_set_object_terms( $post_id, $folder_id ? array( $folder_id ) : array(), ARS_AR_FOLDER );
@@ -55,10 +86,15 @@ add_action( 'admin_post_ars_ar_folder_add', function () {
 	$args = array();
 	if ( '' !== $name ) {
 		$t = wp_insert_term( $name, ARS_AR_FOLDER );
+		if ( is_wp_error( $t ) && 'term_exists' === $t->get_error_code() && ! ars_ar_can_folder( (int) $t->get_error_data() ) ) {
+			// Rovnaký názov má priečinok iného autora – tento dostane meno autora v zátvorke.
+			$t = wp_insert_term( $name . ' (' . wp_get_current_user()->display_name . ')', ARS_AR_FOLDER );
+		}
 		if ( is_wp_error( $t ) && 'term_exists' === $t->get_error_code() ) {
 			$args['priecinok'] = (int) $t->get_error_data();
 		} elseif ( ! is_wp_error( $t ) ) {
 			$args['priecinok'] = (int) $t['term_id'];
+			update_term_meta( (int) $t['term_id'], '_ars_owner', get_current_user_id() );
 		}
 	}
 	wp_safe_redirect( ars_ar_studio_url( $args ) );
@@ -69,7 +105,7 @@ add_action( 'admin_post_ars_ar_folder_rename', function () {
 	ars_ar_folder_guard();
 	$id   = absint( $_POST['priecinok'] ?? 0 );
 	$name = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
-	if ( $id && '' !== $name ) {
+	if ( $id && '' !== $name && ars_ar_can_folder( $id ) ) {
 		wp_update_term( $id, ARS_AR_FOLDER, array( 'name' => $name, 'slug' => sanitize_title( $name ) ) );
 	}
 	wp_safe_redirect( ars_ar_studio_url( array( 'priecinok' => $id ) ) );
@@ -79,7 +115,7 @@ add_action( 'admin_post_ars_ar_folder_rename', function () {
 add_action( 'admin_post_ars_ar_folder_delete', function () {
 	ars_ar_folder_guard();
 	$id = absint( $_POST['priecinok'] ?? 0 );
-	if ( $id ) {
+	if ( $id && ars_ar_can_folder( $id ) ) {
 		wp_delete_term( $id, ARS_AR_FOLDER ); // Diela ostanú, len bez priečinka.
 	}
 	wp_safe_redirect( ars_ar_studio_url() );

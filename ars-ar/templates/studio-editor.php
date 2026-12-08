@@ -60,6 +60,14 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 							<option value="<?php echo (int) $ars_f->term_id; ?>" <?php selected( $ars_folder, $ars_f->term_id ); ?>><?php echo esc_html( $ars_f->name ); ?></option>
 						<?php endforeach; ?>
 					</select></label>
+					<?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
+						<?php $ars_owner = $post->ID ? (int) get_post_field( 'post_author', $post->ID ) : get_current_user_id(); ?>
+						<label class="bx-row"><i data-ic="user"></i><span>Autor</span><select name="ars_author">
+							<?php foreach ( ars_ar_studio_authors() as $ars_u ) : ?>
+								<option value="<?php echo (int) $ars_u->ID; ?>" <?php selected( $ars_owner, (int) $ars_u->ID ); ?>><?php echo esc_html( $ars_u->display_name ); ?></option>
+							<?php endforeach; ?>
+						</select></label>
+					<?php endif; ?>
 					<label class="bx-row bx-row--switch"><i data-ic="grid"></i><span>Šachovnica</span><input type="checkbox" data-checker class="bx-switch" title="Zobraziť šachovnicu namiesto fotky – lepšie vidno priehľadnosť"></label>
 				</div>
 				<details class="bx-linkbox"<?php echo $ars_w['link'] ? ' open' : ''; ?>>

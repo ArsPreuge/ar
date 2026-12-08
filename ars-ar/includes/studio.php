@@ -82,6 +82,11 @@ add_action( 'admin_post_ars_ar_studio_save', function () {
 	if ( is_wp_error( $result ) ) {
 		wp_die( esc_html( $result->get_error_message() ) );
 	}
+	// Správca môže dielo priradiť inému autorovi.
+	$author = isset( $_POST['ars_author'] ) ? absint( $_POST['ars_author'] ) : 0;
+	if ( $author && current_user_can( 'edit_others_posts' ) && user_can( $author, 'edit_posts' ) && (int) get_post_field( 'post_author', $result ) !== $author ) {
+		wp_update_post( array( 'ID' => (int) $result, 'post_author' => $author ) );
+	}
 	wp_safe_redirect( ars_ar_studio_url( array( 'dielo' => (int) $result, 'ulozene' => 1 ) ) );
 	exit;
 } );
@@ -111,6 +116,13 @@ function ars_ar_studio_works() {
 	$ids = array_filter( $ids, function ( $id ) {
 		return current_user_can( 'edit_post', $id );
 	} );
+	// Správca si môže prefiltrovať diela jedného autora (?autor=ID).
+	$autor = absint( $_GET['autor'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $autor && current_user_can( 'edit_others_posts' ) ) {
+		$ids = array_filter( $ids, function ( $id ) use ( $autor ) {
+			return (int) get_post_field( 'post_author', $id ) === $autor;
+		} );
+	}
 	return array_map( 'ars_ar_get_work', array_values( $ids ) );
 }
 
@@ -165,4 +177,9 @@ function ars_ar_studio_handle_login() {
 		$GLOBALS['ars_ar_login_info'] = 'Ak taký účet existuje, poslali sme naň e-mail s odkazom na nové heslo.';
 	}
 	// phpcs:enable
+}
+
+/** Používatelia, ktorým môže správca priradiť dielo (každý, kto smie upravovať diela). */
+function ars_ar_studio_authors() {
+	return get_users( array( 'capability' => 'edit_posts', 'orderby' => 'display_name', 'fields' => array( 'ID', 'display_name' ) ) );
 }
