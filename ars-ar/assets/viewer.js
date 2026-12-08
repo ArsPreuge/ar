@@ -307,7 +307,7 @@ class OneEuro {
 
 let trackUpdates = 0;
 
-const ENGINE = ['8thwall', 'mindar', 'tracear', 'encantar', 'apriltag'].includes(cfg.engine) ? cfg.engine : 'tracear';
+const ENGINE = ['8thwall', 'mindar', 'tracear', 'encantar', 'apriltag'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {
@@ -473,32 +473,75 @@ async function start8w() {
 			{ event: 'reality.imagelost', process: ({ detail }) => {
 				const h = holders[detail.name];
 				if (!h) return;
-				h.holder.visible = false;
-				if (current === h.index) onLost();
+				const hide = () => {
+					h.lostTimer = null;
+					h.holder.visible = false;
+					if (current === h.index) onLost();
+				};
+				// So SLAM ostane dielo ukotvené ešte chvíľu (napr. keď časť diela vyjde zo záberu), bez preblikávania.
+				if (slam && LOCK) h.lostTimer = setTimeout(hide, 1200);
+				else hide();
 			} },
 		],
 	};
+	// Ukotvenie v priestore: so SLAM sa kamera hýbe v pevnom svete a dielo na stene sa nehýbe.
+	// Poloha diela sa preto dá priemerovať dlho (chvenie rozpoznávania zmizne) a pohyb mobilu
+	// zvládne SLAM bez oneskorenia. Veľká odchýlka (dielo sa naozaj posunulo, SLAM sa zmýlil) sa dorovná hneď.
+	const qs = new URLSearchParams(location.search);
+	const LOCK = qs.get('zamok') !== '0';
+	const LOCK_TAU = Math.max(0.05, parseFloat(qs.get('pokoj')) || 1.2); // s, čím viac, tým pokojnejšie
+	const SNAP_POS = 0.12; // v šírkach diela
+	const SNAP_ANG = 10 * Math.PI / 180;
+	const tmpV = new THREE.Vector3();
+	const tmpQ = new THREE.Quaternion();
 	function place(detail, found) {
 		const h = holders[detail.name];
 		if (!h) return;
 		trackUpdates++;
-		if (found || !h.holder.visible) {
+		if (h.lostTimer) {
+			clearTimeout(h.lostTimer);
+			h.lostTimer = null;
+		}
+		const unit = detail.scale || 1;
+		const p = detail.position;
+		const r = detail.rotation;
+		const t = performance.now() / 1000;
+		const fresh = found || !h.holder.visible;
+		if (fresh) {
 			h.pos.reset();
 			h.rot.reset();
 			h.q.set(0, 0, 0, 1);
 		}
-		// Jemné vyhladenie (rovnaký filter ako pri MindAR, nastaviteľný v ?ladenie=1). Poloha v šírkach diela.
-		const unit = detail.scale || 1;
-		const p = detail.position;
-		const r = detail.rotation;
-		const sign = h.q.x * r.x + h.q.y * r.y + h.q.z * r.z + h.q.w * r.w < 0 ? -1 : 1;
-		const t = performance.now() / 1000;
-		const fp = h.pos.filter([p.x / unit, p.y / unit, p.z / unit], t);
-		const fq = h.rot.filter([r.x * sign, r.y * sign, r.z * sign, r.w * sign], t);
-		h.holder.position.set(fp[0] * unit, fp[1] * unit, fp[2] * unit);
-		h.holder.quaternion.set(fq[0], fq[1], fq[2], fq[3]).normalize();
-		h.q.copy(h.holder.quaternion);
-		h.holder.scale.setScalar(detail.scale);
+		if (slam && LOCK) {
+			tmpV.set(p.x, p.y, p.z);
+			tmpQ.set(r.x, r.y, r.z, r.w);
+			const err = h.holder.position.distanceTo(tmpV) / unit;
+			const ang = h.holder.quaternion.angleTo(tmpQ);
+			if (fresh || err > SNAP_POS || ang > SNAP_ANG) {
+				h.holder.position.copy(tmpV);
+				h.holder.quaternion.copy(tmpQ);
+				h.s = unit;
+			} else {
+				const dt = Math.min(0.2, Math.max(0.001, t - (h.t || t)));
+				// Malé odchýlky (šum) sa priemerujú pomaly, stredné (posun SLAM) rýchlejšie.
+				const rel = Math.max(err / 0.02, ang / (1.5 * Math.PI / 180));
+				const a = 1 - Math.exp(-dt * (1 + rel * rel) / LOCK_TAU);
+				h.holder.position.lerp(tmpV, a);
+				h.holder.quaternion.slerp(tmpQ, a);
+				h.s += (unit - h.s) * a;
+			}
+			h.t = t;
+			h.holder.scale.setScalar(h.s);
+		} else {
+			// Bez SLAM sa hýbe dielo voči kamere: One Euro filter (nastaviteľný v ?ladenie=1). Poloha v šírkach diela.
+			const sign = h.q.x * r.x + h.q.y * r.y + h.q.z * r.z + h.q.w * r.w < 0 ? -1 : 1;
+			const fp = h.pos.filter([p.x / unit, p.y / unit, p.z / unit], t);
+			const fq = h.rot.filter([r.x * sign, r.y * sign, r.z * sign, r.w * sign], t);
+			h.holder.position.set(fp[0] * unit, fp[1] * unit, fp[2] * unit);
+			h.holder.quaternion.set(fq[0], fq[1], fq[2], fq[3]).normalize();
+			h.q.copy(h.holder.quaternion);
+			h.holder.scale.setScalar(detail.scale);
+		}
 		h.holder.visible = true;
 		if (found && current !== h.index) onFound(h.index, h.plane);
 	}

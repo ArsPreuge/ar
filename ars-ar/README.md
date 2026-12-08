@@ -53,13 +53,15 @@ Prehliadač dáva stránke surový obraz z kamery, nie spracovaný obraz ako apl
 
 ## Engine 8th Wall (`?engine=8thwall`)
 
-Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Predvolený engine sa od 0.12.0 vyberá v **Nastavenia → Engine** (predvolene TraceAR); TraceAR je na `?engine=tracear`, MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
+Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Predvolený engine sa od 0.12.0 vyberá v **Nastavenia → Engine** (predvolene 8th Wall); TraceAR je na `?engine=tracear`, MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
+
+Od 0.13.0 je dielo pri zapnutom SLAM **ukotvené v priestore**: obraz z SLAM drží pohyb mobilu, poloha diela sa priemeruje dlhšie (chvenie z rozpoznávania zmizne) a pri krátkej strate diela (časť vyjde zo záberu) video ostane 1,2 s na mieste. Väčšia odchýlka sa dorovná hneď. `&pokoj=2` ukľudní viac (predvolene 1,2 s), `&zamok=0` ukotvenie vypne na porovnanie. Bez povolených pohybových senzorov (iPhone: Povoliť pri štarte) ukotvenie nefunguje a ostáva bežné vyhladzovanie.
 
 Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (binárka, bez úprav, s viditeľným uvedením autora a odkazom na licenciu – stránka ho zobrazuje v rohu).
 
-## Engine TraceAR (predvolený od 0.12.0)
+## Engine TraceAR (`?engine=tracear`)
 
-`tvojweb.sk/ar/` (aj `?engine=tracear`) beží s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
+`tvojweb.sk/ar/?engine=tracear` beží s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
 
 ## Engine encantar.js (`?engine=encantar`)
 

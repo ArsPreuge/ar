@@ -19,7 +19,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
 		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
 		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth', 'custom' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'balanced',
-		'engine'      => isset( ars_ar_engines()[ sanitize_key( $_POST['engine'] ?? '' ) ] ) ? sanitize_key( $_POST['engine'] ) : 'tracear',
+		'engine'      => isset( ars_ar_engines()[ sanitize_key( $_POST['engine'] ?? '' ) ] ) ? sanitize_key( $_POST['engine'] ) : '8thwall',
 		'camera'      => in_array( $_POST['camera'] ?? '', array( 'sd', 'hd', 'fhd' ), true ) ? sanitize_key( $_POST['camera'] ) : 'hd',
 		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
 		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
