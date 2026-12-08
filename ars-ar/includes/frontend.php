@@ -46,15 +46,17 @@ function ars_ar_viewer_config() {
 			continue;
 		}
 		$w = ars_ar_get_work( $id );
-		if ( ! $w['active'] || ! $w['video'] || ! $w['target_id'] ) {
+		$layers = ars_ar_viewer_layers( $id );
+		if ( ! $w['active'] || ! $layers || ! $w['target_id'] ) {
 			continue;
 		}
 		$img = ars_ar_target_image( $w['target_id'] );
 		$works[ $index ] = array(
 			'id'       => $w['id'],
 			'title'    => $w['title'],
-			'video'    => $w['video'],
-			'loop'     => $w['loop'],
+			'video'    => ( $ars_main = current( array_filter( $layers, function ( $l ) { return $l['main']; } ) ) ) ? $ars_main['url'] : '',
+			'loop'     => $ars_main ? $ars_main['loop'] : false,
+			'layers'   => $layers,
 			'aspect'   => $img && $img['width'] ? $img['height'] / $img['width'] : 1,
 			'link'     => $w['link'],
 			'linkText' => $w['link_text'] ? $w['link_text'] : 'Viac o diele',

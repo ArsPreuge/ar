@@ -1,0 +1,148 @@
+<?php
+/**
+ * Editor diela v štúdiu (ako Artivive Bridge): vrstvy vpravo, nastavenia vľavo, plátno v strede, časová os dole.
+ * Premenné: $post (WP_Post alebo objekt s ID 0 pre nové dielo).
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+$ars_w      = ars_ar_get_work( $post->ID );
+$ars_target = $ars_w['target_id'] ? ars_ar_target_image( $ars_w['target_id'] ) : null;
+$ars_layers = $post->ID ? ars_ar_get_layers( $post->ID ) : array();
+$ars_tag    = ars_ar_get_tag( $post->ID );
+?>
+<form class="bx" novalidate method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-bx
+	data-target="<?php echo esc_url( $ars_target ? $ars_target['url'] : '' ); ?>"
+	data-target-aspect="<?php echo esc_attr( $ars_target && $ars_target['width'] ? $ars_target['height'] / $ars_target['width'] : 0.75 ); ?>">
+	<?php wp_nonce_field( 'ars_ar_save_work', 'ars_ar_nonce' ); ?>
+	<input type="hidden" name="action" value="ars_ar_studio_save">
+	<input type="hidden" name="post_ID" value="<?php echo esc_attr( $post->ID ); ?>">
+	<input type="hidden" name="ars_layers" value="<?php echo esc_attr( wp_json_encode( $ars_layers ) ); ?>">
+	<input type="hidden" name="ars_target_id" value="<?php echo esc_attr( $ars_w['target_id'] ); ?>">
+
+	<header class="bx-top">
+		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url() ); ?>" title="Všetky diela">←</a>
+		<input type="text" name="post_title" class="bx-title" value="<?php echo esc_attr( $post->post_title ); ?>" placeholder="Názov diela" required>
+		<label class="bx-switch" title="Dielo je aktívne v galérii"><input type="checkbox" name="ars_active" value="1" <?php checked( $ars_w['active'] ); ?>><span></span> Naživo</label>
+		<span class="bx-dirty" data-dirty hidden>Neuložené zmeny</span>
+		<button type="submit" class="bx-save">Uložiť</button>
+	</header>
+
+	<div class="bx-body">
+		<!-- Nastavenia vybranej vrstvy / diela -->
+		<aside class="bx-side bx-settings">
+			<div data-panel="work">
+				<h3>Dielo</h3>
+				<div class="bx-trigger" data-trigger-preview><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php else : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
+				<button type="button" class="bx-btn" data-act="pick-target">Vybrať fotku diela</button>
+				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná. Odfoť ho rovno spredu, bez okolia a odleskov.</p>
+				<details open>
+					<summary>Odkaz pod videom</summary>
+					<label>Adresa „viac o diele“<input type="url" name="ars_link" value="<?php echo esc_attr( $ars_w['link'] ); ?>" placeholder="https://"></label>
+					<label>Text tlačidla<input type="text" name="ars_link_text" value="<?php echo esc_attr( $ars_w['link_text'] ); ?>" placeholder="Viac o diele"></label>
+				</details>
+				<details>
+					<summary>Značka AprilTag</summary>
+					<label>Skutočná šírka diela (cm)<input type="number" name="ars_width_cm" min="1" step="any" value="<?php echo $ars_tag['width'] ? esc_attr( $ars_tag['width'] ) : ''; ?>"></label>
+					<label>Veľkosť značky (cm)<input type="number" name="ars_tag_size" min="3" step="any" value="<?php echo esc_attr( $ars_tag['size'] ); ?>"></label>
+					<label>Umiestnenie<select name="ars_tag_place"><?php foreach ( ars_ar_tag_places() as $k => $label ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $ars_tag['place'], $k ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+					<?php if ( null !== $ars_tag['id'] && $post->ID ) : ?>
+						<p class="bx-hint">Značka č. <?php echo esc_html( $ars_tag['id'] ); ?> · <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_tag&post=' . $post->ID ), 'ars_ar_tag' ) ); ?>" target="_blank">na tlač</a></p>
+					<?php endif; ?>
+				</details>
+				<label class="bx-check"><input type="checkbox" data-checker> Šachovnica namiesto fotky (lepšie vidno priehľadnosť)</label>
+				<?php if ( $post->ID ) : ?>
+					<p><a class="bx-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $post->ID ), 'ars_ar_studio_delete_' . $post->ID ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')">Zmazať dielo</a></p>
+				<?php endif; ?>
+			</div>
+
+			<div data-panel="layer" hidden>
+				<div class="bx-layerhead">
+					<input type="text" data-l="name" class="bx-lname" placeholder="Názov vrstvy">
+					<div class="bx-icons">
+						<button type="button" data-act="duplicate" title="Duplikovať">⧉</button>
+						<button type="button" data-act="toggle-visible" title="Zobraziť / skryť">👁</button>
+						<button type="button" data-act="toggle-lock" title="Zamknúť">🔒</button>
+						<button type="button" data-act="delete" title="Zmazať vrstvu">🗑</button>
+					</div>
+				</div>
+				<button type="button" class="bx-btn bx-btn--ghost" data-act="replace">Vymeniť súbor</button>
+
+				<details open>
+					<summary>Umiestnenie</summary>
+					<div class="bx-row3"><label>X %<input type="number" step="any" data-f="px"></label><label>Y %<input type="number" step="any" data-f="py"></label><label>Z %<input type="number" step="any" data-f="pz"></label></div>
+					<div class="bx-row3"><label>Otočenie X°<input type="number" step="any" data-f="rx"></label><label>Y°<input type="number" step="any" data-f="ry"></label><label>Z°<input type="number" step="any" data-f="rz"></label></div>
+					<div class="bx-row3"><label>Šírka %<input type="number" step="any" min="1" data-f="sx"></label><label>Výška %<input type="number" step="any" min="1" data-f="sy"></label><label class="bx-lock"><input type="checkbox" data-lock checked> spolu</label></div>
+				</details>
+
+				<details open>
+					<summary>Priehľadnosť (odstrániť farbu)</summary>
+					<label class="bx-check"><input type="checkbox" data-c="on"> Zapnúť</label>
+					<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost" data-act="pick-color">Kvapkadlo</button></div>
+					<p class="bx-hint" data-pickhint hidden>Ťukni do vrstvy na farbu, ktorú chceš odstrániť.</p>
+					<label>Tolerancia <output data-out="tol"></output><input type="range" min="0" max="100" data-c="tol"></label>
+					<label>Mäkkosť okraja <output data-out="soft"></output><input type="range" min="0" max="100" data-c="soft"></label>
+					<label>Potlačiť presvit farby <output data-out="spill"></output><input type="range" min="0" max="100" data-c="spill"></label>
+				</details>
+
+				<details open>
+					<summary>Úpravy</summary>
+					<button type="button" class="bx-btn" data-act="fit">Prispôsobiť a orezať na dielo</button>
+					<label>Pomer strán<select data-f="fit"><option value="target">podľa diela (roztiahnuť)</option><option value="media">podľa súboru</option></select></label>
+					<div class="bx-row2"><label>Orez vľavo %<input type="number" min="0" max="45" step="any" data-crop="0"></label><label>vpravo %<input type="number" min="0" max="45" step="any" data-crop="2"></label></div>
+					<div class="bx-row2"><label>Orez hore %<input type="number" min="0" max="45" step="any" data-crop="1"></label><label>dole %<input type="number" min="0" max="45" step="any" data-crop="3"></label></div>
+					<button type="button" class="bx-btn bx-btn--ghost" data-act="reset-crop">Zrušiť orez</button>
+				</details>
+
+				<details open>
+					<summary>Prehrávanie</summary>
+					<label class="bx-check" data-only="video"><input type="checkbox" data-l="sound"> Zvuk z tejto vrstvy</label>
+					<label class="bx-check" data-only="video"><input type="checkbox" data-l="loop"> Prehrávať dokola</label>
+					<label class="bx-check"><input type="checkbox" data-l="fade"> Plynulý nábeh (fade in)</label>
+					<label>Začiatok po rozpoznaní (s)<input type="number" min="0" step="any" data-l="start"></label>
+				</details>
+			</div>
+		</aside>
+
+		<!-- Plátno -->
+		<section class="bx-center">
+			<div class="bx-stage" data-stage>
+				<div class="bx-empty" data-empty>Vyber fotku diela vľavo a pridaj vrstvu vpravo.</div>
+				<div class="bx-msg" data-msg hidden></div>
+				<div class="bx-floatbar" data-floatbar hidden>
+					<button type="button" data-tool="translate" class="is-active" title="Posunúť (W)">✥</button>
+					<button type="button" data-tool="rotate" title="Otočiť (E)">⟳</button>
+					<button type="button" data-tool="scale" title="Veľkosť (R)">⤢</button>
+					<span></span>
+					<button type="button" data-act="undo" title="Späť (Ctrl+Z)" disabled>↶</button>
+				</div>
+			</div>
+			<div class="bx-bottom">
+				<button type="button" class="bx-chip" data-act="select-work"><span data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span>Dielo</button>
+				<div class="bx-seg" role="group" aria-label="Pohľad">
+					<button type="button" class="is-active" data-view="2d">2D</button>
+					<button type="button" data-view="3d">3D</button>
+					<button type="button" data-view="preview">Náhľad</button>
+				</div>
+			</div>
+			<div class="bx-timeline">
+				<button type="button" data-act="play" title="Prehrať">▶</button>
+				<button type="button" data-act="stop" title="Zastaviť">■</button>
+				<span class="bx-time" data-time>00:00.0</span>
+				<input type="range" min="0" max="1000" value="0" data-scrub>
+				<span class="bx-dur">Trvanie: <strong data-duration>0</strong> s</span>
+			</div>
+		</section>
+
+		<!-- Vrstvy -->
+		<aside class="bx-side bx-layers">
+			<h3>Vrstvy</h3>
+			<ol class="bx-list" data-list></ol>
+			<div class="bx-add">
+				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
+				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>
+			</div>
+			<p class="bx-hint">Hore v zozname = vpredu. Poradie meníš šípkami. Video so zvukom je označené 🔊.</p>
+		</aside>
+	</div>
+</form>

@@ -1,0 +1,859 @@
+/**
+ * AR štúdio – editor diela s vrstvami (podobne ako Artivive Bridge).
+ * Vrstvy sa ukladajú ako JSON do skrytého poľa ars_layers a uložia sa tlačidlom Uložiť.
+ * Jednotky: šírka diela = 1, stred diela = 0 (ako prehrávač /ar/).
+ */
+/* global wp */
+import * as THREE from './vendor/three/three.module.js';
+import { OrbitControls } from './vendor/three/OrbitControls.js';
+import { TransformControls } from './vendor/three/TransformControls.js';
+
+const { applyChroma, CHROMA_DEFAULTS, rgbToHex } = await import(
+	new URL('./chroma.js' + new URL(import.meta.url).search, import.meta.url).href
+);
+
+const form = document.querySelector('[data-bx]');
+if (form) init(form);
+
+function init(form) {
+	const q = (sel) => form.querySelector(sel);
+	const qa = (sel) => Array.from(form.querySelectorAll(sel));
+	const stage = q('[data-stage]');
+	const layersInput = q('[name="ars_layers"]');
+	const deg = Math.PI / 180;
+	const round = (v, n = 4) => Math.round(v * 10 ** n) / 10 ** n;
+	const uid = () => 'l' + Math.random().toString(36).slice(2, 9);
+
+	let layers = [];
+	try { layers = JSON.parse(layersInput.value || '[]'); } catch (e) { layers = []; }
+	if (!Array.isArray(layers)) layers = [];
+	let targetUrl = form.dataset.target || '';
+	let targetAspect = parseFloat(form.dataset.targetAspect) || 0.75;
+	let selected = null; // id vrstvy, null = dielo
+	let view = '2d';
+	let picking = false;
+	let dirty = false;
+
+	const defaults = (type) => ({
+		id: uid(), name: type === 'image' ? 'Obrázok' : 'Video', type, media: 0, url: '', ma: 0, fit: 'media',
+		crop: [0, 0, 0, 0], p: [0, 0, 0], r: [0, 0, 0], s: [1, 1], chroma: { ...CHROMA_DEFAULTS, on: false },
+		visible: true, locked: false, fade: true, sound: false, loop: false, start: 0,
+	});
+	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}) } }));
+
+	/* ---------- Three.js ---------- */
+
+	const renderer = new THREE.WebGLRenderer({ antialias: true });
+	renderer.outputEncoding = THREE.sRGBEncoding;
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	renderer.setClearColor(0xc9c9c6);
+	stage.prepend(renderer.domElement);
+	renderer.domElement.tabIndex = 0;
+
+	const scene = new THREE.Scene();
+	const persp = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
+	const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+	ortho.position.set(0, 0, 10);
+	let camera = ortho;
+
+	const orbitO = new OrbitControls(ortho, renderer.domElement);
+	orbitO.enableRotate = false;
+	orbitO.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+	orbitO.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+	orbitO.screenSpacePanning = true;
+	const orbitP = new OrbitControls(persp, renderer.domElement);
+	orbitP.enableDamping = true;
+	orbitP.enabled = false;
+
+	const loader = new THREE.TextureLoader();
+	const targetMat = new THREE.MeshBasicMaterial({ color: 0x9a9a96 });
+	const targetMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), targetMat);
+	scene.add(targetMesh);
+	let targetTex = null;
+	const checkerTex = makeChecker();
+	const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: 0x6a6a66 }));
+	scene.add(frame);
+	const grid = new THREE.GridHelper(6, 24, 0x8a8a86, 0xaaaaa6);
+	grid.visible = false;
+	scene.add(grid);
+
+	const tc = new TransformControls(ortho, renderer.domElement);
+	tc.setSize(1.2);
+	scene.add(tc);
+	let dragging = false;
+	tc.addEventListener('dragging-changed', (e) => {
+		dragging = e.value;
+		orbitO.enabled = !e.value && camera === ortho;
+		orbitP.enabled = !e.value && camera === persp;
+		if (e.value) pushUndo();
+	});
+	tc.addEventListener('objectChange', () => fromMesh());
+
+	/* ---------- Médiá vrstiev ---------- */
+
+	const media = {}; // id → { el, tex, mesh, setChroma, url }
+
+	function ensureMedia(layer) {
+		let m = media[layer.id];
+		if (m && m.url === layer.url && m.type === layer.type) return m;
+		if (m) disposeMedia(layer.id);
+		m = { url: layer.url, type: layer.type };
+		if (layer.type === 'image') {
+			m.tex = layer.url ? loader.load(layer.url, (t) => {
+				if (t.image && t.image.width && !layer.ma) { layer.ma = round(t.image.height / t.image.width, 5); syncLayer(layer); save(false); }
+			}) : null;
+			if (m.tex) m.tex.encoding = THREE.sRGBEncoding;
+		} else {
+			const el = document.createElement('video');
+			el.crossOrigin = 'anonymous';
+			el.muted = true;
+			el.loop = true;
+			el.playsInline = true;
+			el.setAttribute('playsinline', '');
+			el.preload = 'auto';
+			if (layer.url) el.src = layer.url;
+			el.addEventListener('loadedmetadata', () => {
+				if (el.videoWidth) {
+					const ma = round(el.videoHeight / el.videoWidth, 5);
+					if (layer.ma !== ma) { layer.ma = ma; syncLayer(layer); save(false); }
+				}
+				if (Math.max(el.videoWidth, el.videoHeight) > 1920) message(`Video „${layer.name}“ má ${el.videoWidth}×${el.videoHeight} px. Na mobile stačí 1280×720, najviac 1920×1080.`);
+				updateDuration();
+			});
+			el.addEventListener('error', () => { if (el.getAttribute('src')) message(`Video „${layer.name}“ sa nepodarilo načítať.`); });
+			m.el = el;
+			m.tex = new THREE.VideoTexture(el);
+			m.tex.encoding = THREE.sRGBEncoding;
+			m.tex.minFilter = THREE.LinearFilter;
+			m.tex.generateMipmaps = false;
+			el.play().then(() => { if (!clock.playing && view !== 'preview') el.pause(); }).catch(() => {});
+		}
+		const mat = new THREE.MeshBasicMaterial({ map: m.tex, transparent: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+		m.setChroma = applyChroma(mat, layer.chroma);
+		m.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+		m.mesh.userData.id = layer.id;
+		scene.add(m.mesh);
+		media[layer.id] = m;
+		return m;
+	}
+
+	function disposeMedia(id) {
+		const m = media[id];
+		if (!m) return;
+		if (tc.object === m.mesh) tc.detach();
+		scene.remove(m.mesh);
+		m.mesh.geometry.dispose();
+		m.mesh.material.dispose();
+		if (m.tex) m.tex.dispose();
+		if (m.el) { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); }
+		delete media[id];
+	}
+
+	function layerHeight(l) {
+		const [cl, ct, cr, cb] = l.crop;
+		const w = Math.max(0.05, 1 - cl - cr);
+		const h = Math.max(0.05, 1 - ct - cb);
+		return l.fit === 'media' && l.ma ? l.ma * h / w : targetAspect;
+	}
+
+	/** Stav vrstvy → mesh. */
+	function syncLayer(l) {
+		const m = ensureMedia(l);
+		const g = new THREE.PlaneGeometry(1, layerHeight(l));
+		const [cl, ct, cr, cb] = l.crop;
+		const uv = g.attributes.uv;
+		for (let i = 0; i < uv.count; i++) uv.setXY(i, cl + uv.getX(i) * (1 - cl - cr), cb + uv.getY(i) * (1 - ct - cb));
+		m.mesh.geometry.dispose();
+		m.mesh.geometry = g;
+		m.mesh.position.fromArray(l.p);
+		m.mesh.rotation.set(l.r[0] * deg, l.r[1] * deg, l.r[2] * deg);
+		m.mesh.scale.set(l.s[0], l.s[1], 1);
+		m.setChroma(l.chroma);
+		m.mesh.renderOrder = 10 + layers.indexOf(l);
+		m.mesh.material.opacity = l.visible ? 1 : 0;
+		m.mesh.visible = l.visible && !!l.url;
+	}
+
+	function syncAll() {
+		Object.keys(media).forEach((id) => { if (!layers.find((l) => l.id === id)) disposeMedia(id); });
+		layers.forEach(syncLayer);
+		attachGizmo();
+		renderList();
+		updateDuration();
+		refresh();
+	}
+
+	const sel = () => layers.find((l) => l.id === selected) || null;
+
+	function attachGizmo() {
+		const l = sel();
+		const m = l && media[l.id];
+		if (l && m && m.mesh.visible && !l.locked && view !== 'preview' && !picking) {
+			tc.attach(m.mesh);
+			tc.visible = true;
+			tc.enabled = true;
+		} else {
+			tc.detach();
+		}
+		q('[data-floatbar]').hidden = !l || view === 'preview';
+	}
+
+	let lastScale = null;
+	function fromMesh() {
+		const l = sel();
+		if (!l) return;
+		const m = media[l.id].mesh;
+		if (tc.mode === 'scale' && q('[data-lock]').checked && lastScale) {
+			const ratio = lastScale.y / lastScale.x;
+			if (Math.abs(m.scale.x - lastScale.x) >= Math.abs(m.scale.y - lastScale.y)) m.scale.y = m.scale.x * ratio;
+			else m.scale.x = m.scale.y / ratio;
+		}
+		m.scale.x = Math.max(0.01, m.scale.x);
+		m.scale.y = Math.max(0.01, m.scale.y);
+		m.scale.z = 1;
+		lastScale = m.scale.clone();
+		l.p = m.position.toArray().map((v) => round(v));
+		l.r = [m.rotation.x, m.rotation.y, m.rotation.z].map((v) => round(v / deg, 2));
+		l.s = [round(m.scale.x), round(m.scale.y)];
+		save();
+		fillPanel();
+	}
+
+	/* ---------- Uloženie do formulára ---------- */
+
+	function save(markDirty = true) {
+		layersInput.value = JSON.stringify(layers);
+		if (markDirty) setDirty();
+	}
+	function setDirty() {
+		dirty = true;
+		q('[data-dirty]').hidden = false;
+	}
+	form.addEventListener('input', (e) => { if (e.target.name) setDirty(); });
+	form.addEventListener('submit', () => { save(false); dirty = false; });
+	window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+	/* ---------- Späť ---------- */
+
+	const undoStack = [];
+	function pushUndo() {
+		const snap = JSON.stringify(layers);
+		if (undoStack[undoStack.length - 1] !== snap) undoStack.push(snap);
+		if (undoStack.length > 60) undoStack.shift();
+		q('[data-act="undo"]').disabled = false;
+	}
+	function undo() {
+		const snap = undoStack.pop();
+		q('[data-act="undo"]').disabled = !undoStack.length;
+		if (!snap) return;
+		layers = JSON.parse(snap);
+		if (!sel()) selected = null;
+		syncAll();
+		fillPanel();
+		save();
+	}
+
+	/* ---------- Zoznam vrstiev ---------- */
+
+	const list = q('[data-list]');
+	function renderList() {
+		list.innerHTML = '';
+		// Hore v zozname = vpredu = posledná v poli.
+		[...layers].reverse().forEach((l) => {
+			const li = document.createElement('li');
+			li.className = 'bx-item' + (l.id === selected ? ' is-selected' : '') + (l.visible ? '' : ' is-hidden');
+			li.dataset.id = l.id;
+			const icon = l.type === 'image' ? '🖼' : '🎞';
+			li.innerHTML = `<span class="bx-item__icon">${icon}</span><span class="bx-item__name"></span>`
+				+ `<span class="bx-item__flags">${l.sound ? '🔊' : ''}${l.locked ? '🔒' : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
+				+ '<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">▲</button><button type="button" data-move="down" title="Dozadu">▼</button></span>';
+			li.querySelector('.bx-item__name').textContent = l.name || 'Vrstva';
+			list.appendChild(li);
+		});
+		if (!layers.length) list.innerHTML = '<li class="bx-item bx-item--empty">Zatiaľ žiadna vrstva</li>';
+	}
+	list.addEventListener('click', (e) => {
+		const li = e.target.closest('[data-id]');
+		if (!li) return;
+		const move = e.target.closest('[data-move]');
+		if (move) {
+			const i = layers.findIndex((l) => l.id === li.dataset.id);
+			const j = move.dataset.move === 'up' ? i + 1 : i - 1;
+			if (j < 0 || j >= layers.length) return;
+			pushUndo();
+			[layers[i], layers[j]] = [layers[j], layers[i]];
+			syncAll();
+			save();
+			return;
+		}
+		select(li.dataset.id);
+	});
+
+	function select(id) {
+		selected = id;
+		setPicking(false);
+		const l = sel();
+		q('[data-panel="work"]').hidden = !!l;
+		q('[data-panel="layer"]').hidden = !l;
+		if (l) lastScale = media[l.id] ? media[l.id].mesh.scale.clone() : null;
+		renderList();
+		attachGizmo();
+		fillPanel();
+	}
+
+	/* ---------- Panel nastavení vrstvy ---------- */
+
+	function fillPanel() {
+		const l = sel();
+		if (!l) return;
+		const set = (el, v) => { if (el && document.activeElement !== el) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
+		set(q('[data-l="name"]'), l.name);
+		set(q('[data-f="px"]'), round(l.p[0] * 100, 1));
+		set(q('[data-f="py"]'), round(l.p[1] * 100, 1));
+		set(q('[data-f="pz"]'), round(l.p[2] * 100, 1));
+		set(q('[data-f="rx"]'), round(l.r[0], 1));
+		set(q('[data-f="ry"]'), round(l.r[1], 1));
+		set(q('[data-f="rz"]'), round(l.r[2], 1));
+		set(q('[data-f="sx"]'), round(l.s[0] * 100, 1));
+		set(q('[data-f="sy"]'), round(l.s[1] * 100, 1));
+		set(q('[data-f="fit"]'), l.fit);
+		qa('[data-crop]').forEach((el) => set(el, round(l.crop[+el.dataset.crop] * 100, 1)));
+		set(q('[data-c="on"]'), l.chroma.on);
+		set(q('[data-c="color"]'), l.chroma.color);
+		['tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
+		set(q('[data-l="sound"]'), l.sound);
+		set(q('[data-l="loop"]'), l.loop);
+		set(q('[data-l="fade"]'), l.fade);
+		set(q('[data-l="start"]'), l.start);
+		qa('[data-only="video"]').forEach((el) => { el.hidden = l.type !== 'video'; });
+		q('[data-act="toggle-visible"]').classList.toggle('is-off', !l.visible);
+		q('[data-act="toggle-lock"]').classList.toggle('is-on', l.locked);
+	}
+
+	qa('[data-f]').forEach((el) => {
+		el.addEventListener('focus', pushUndo);
+		el.addEventListener('input', () => {
+			const l = sel();
+			if (!l) return;
+			const f = el.dataset.f;
+			if (f === 'fit') {
+				pushUndo();
+				l.fit = el.value;
+			} else {
+				const v = parseFloat(el.value);
+				if (!Number.isFinite(v)) return;
+				if (f[0] === 'p') l.p['xyz'.indexOf(f[1])] = round(v / 100);
+				if (f[0] === 'r') l.r['xyz'.indexOf(f[1])] = round(v, 2);
+				if (f[0] === 's') {
+					const i = f[1] === 'x' ? 0 : 1;
+					const next = Math.max(0.01, v / 100);
+					if (q('[data-lock]').checked) {
+						const ratio = next / l.s[i];
+						l.s = l.s.map((s) => round(s * ratio));
+					}
+					l.s[i] = round(next);
+				}
+			}
+			syncLayer(l);
+			lastScale = media[l.id].mesh.scale.clone();
+			save();
+			fillPanel();
+		});
+	});
+
+	qa('[data-crop]').forEach((el) => {
+		el.addEventListener('focus', pushUndo);
+		el.addEventListener('input', () => {
+			const l = sel();
+			const v = parseFloat(el.value);
+			if (!l || !Number.isFinite(v)) return;
+			l.crop[+el.dataset.crop] = round(Math.max(0, Math.min(45, v)) / 100);
+			if (l.fit === 'target') l.fit = 'media';
+			syncLayer(l);
+			save();
+			fillPanel();
+		});
+	});
+
+	qa('[data-c]').forEach((el) => {
+		el.addEventListener('pointerdown', pushUndo);
+		el.addEventListener('input', () => {
+			const l = sel();
+			if (!l) return;
+			const k = el.dataset.c;
+			l.chroma[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseInt(el.value, 10) : el.value;
+			if (k === 'color') l.chroma.on = true;
+			syncLayer(l);
+			save();
+			fillPanel();
+		});
+	});
+
+	qa('[data-l]').forEach((el) => {
+		el.addEventListener('focus', pushUndo);
+		el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+			const l = sel();
+			if (!l) return;
+			const k = el.dataset.l;
+			if (el.type === 'checkbox') {
+				pushUndo();
+				l[k] = el.checked;
+				// Zvuk môže mať len jedna vrstva.
+				if (k === 'sound' && el.checked) layers.forEach((o) => { if (o !== l) o.sound = false; });
+			} else if (k === 'start') {
+				l.start = Math.max(0, round(parseFloat(el.value) || 0, 2));
+			} else {
+				l[k] = el.value;
+			}
+			renderList();
+			updateDuration();
+			save();
+		});
+	});
+
+	q('[data-checker]').addEventListener('change', updateTargetMaterial);
+
+	/* ---------- Akcie ---------- */
+
+	form.addEventListener('click', (e) => {
+		const btn = e.target.closest('button');
+		if (!btn || !form.contains(btn) || btn.type === 'submit') return;
+		if (btn.dataset.view) setView(btn.dataset.view);
+		if (btn.dataset.tool) setTool(btn.dataset.tool);
+		const act = btn.dataset.act;
+		if (!act) return;
+		const l = sel();
+		switch (act) {
+		case 'undo': undo(); break;
+		case 'add-video': pickMedia('video', (a) => addLayer('video', a)); break;
+		case 'add-image': pickMedia('image', (a) => addLayer('image', a)); break;
+		case 'pick-target': pickMedia('image', setTargetFromAttachment); break;
+		case 'select-work': select(null); break;
+		case 'replace':
+			if (l) pickMedia(l.type, (a) => { pushUndo(); l.media = a.id; l.url = a.url; l.ma = a.width && a.height ? round(a.height / a.width, 5) : 0; syncAll(); save(); });
+			break;
+		case 'duplicate':
+			if (l) {
+				pushUndo();
+				const copy = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: l.name + ' (kópia)', sound: false };
+				copy.p = [l.p[0] + 0.05, l.p[1] - 0.05, l.p[2]];
+				layers.splice(layers.indexOf(l) + 1, 0, copy);
+				syncAll();
+				select(copy.id);
+				save();
+			}
+			break;
+		case 'toggle-visible': if (l) { pushUndo(); l.visible = !l.visible; syncAll(); fillPanel(); save(); } break;
+		case 'toggle-lock': if (l) { pushUndo(); l.locked = !l.locked; syncAll(); fillPanel(); save(); } break;
+		case 'delete':
+			if (l && window.confirm(`Zmazať vrstvu „${l.name}“?`)) {
+				pushUndo();
+				layers.splice(layers.indexOf(l), 1);
+				select(null);
+				syncAll();
+				save();
+			}
+			break;
+		case 'fit':
+			if (l) {
+				pushUndo();
+				// Orezať súbor tak, aby presne pokryl dielo (ako „Scale & Crop to Trigger Image“).
+				const ma = l.ma || targetAspect;
+				l.crop = [0, 0, 0, 0];
+				if (ma > targetAspect) {
+					const c = (1 - targetAspect / ma) / 2;
+					l.crop = [0, round(c), 0, round(c)];
+				} else if (ma < targetAspect) {
+					const c = (1 - ma / targetAspect) / 2;
+					l.crop = [round(c), 0, round(c), 0];
+				}
+				l.fit = 'media';
+				l.p = [0, 0, 0];
+				l.r = [0, 0, 0];
+				l.s = [1, 1];
+				syncLayer(l);
+				save();
+				fillPanel();
+				frameCamera();
+			}
+			break;
+		case 'reset-crop': if (l) { pushUndo(); l.crop = [0, 0, 0, 0]; syncLayer(l); save(); fillPanel(); } break;
+		case 'pick-color': setPicking(!picking); break;
+		case 'play': togglePlay(); break;
+		case 'stop': stopClock(); break;
+		default: break;
+		}
+	});
+
+	function addLayer(type, a) {
+		pushUndo();
+		const l = defaults(type);
+		l.media = a.id;
+		l.url = a.url;
+		l.name = (a.title || l.name).slice(0, 60);
+		l.ma = a.width && a.height ? round(a.height / a.width, 5) : 0;
+		if (type === 'video' && !layers.some((o) => o.sound)) l.sound = true;
+		if (type === 'video') l.loop = true;
+		layers.push(l);
+		syncAll();
+		select(l.id);
+		save();
+		frameCamera();
+	}
+
+	const frames = {};
+	function pickMedia(type, done) {
+		if (!window.wp || !wp.media) { message('Knižnica médií sa nenačítala. Obnov stránku.'); return; }
+		frames[type] = frames[type] || wp.media({
+			title: type === 'image' ? 'Vyber obrázok' : 'Vyber video',
+			button: { text: 'Použiť' },
+			library: { type },
+			multiple: false,
+		});
+		frames[type].off('select');
+		frames[type].on('select', () => {
+			const a = frames[type].state().get('selection').first().toJSON();
+			if (type === 'video' && a.filesizeInBytes > 25 * 1024 * 1024) {
+				window.alert(`Video má ${Math.round(a.filesizeInBytes / 1048576)} MB. Na mobilných dátach sa bude dlho načítavať – odporúčame do 20 MB.`);
+			}
+			done(a);
+		});
+		frames[type].open();
+	}
+
+	function setTargetFromAttachment(a) {
+		const url = a.sizes ? (a.sizes.large || a.sizes.full || {}).url || a.url : a.url;
+		q('[name="ars_target_id"]').value = a.id;
+		q('[data-trigger-preview]').innerHTML = '';
+		q('[data-chip-img]').innerHTML = '';
+		const img = document.createElement('img');
+		img.src = url;
+		img.alt = '';
+		q('[data-trigger-preview]').appendChild(img);
+		q('[data-chip-img]').appendChild(img.cloneNode());
+		setDirty();
+		setTarget(url);
+	}
+
+	/* ---------- Pohľady a nástroje ---------- */
+
+	function setTool(tool) {
+		tc.setMode(tool);
+		qa('[data-tool]').forEach((b) => b.classList.toggle('is-active', b.dataset.tool === tool));
+		const l = sel();
+		if (l && media[l.id]) lastScale = media[l.id].mesh.scale.clone();
+		applyAxes();
+	}
+
+	function applyAxes() {
+		const flat = view === '2d';
+		const mode = tc.mode;
+		tc.showX = !(flat && mode === 'rotate');
+		tc.showY = !(flat && mode === 'rotate');
+		tc.showZ = mode === 'translate' ? !flat : mode === 'rotate';
+		if (mode === 'scale') tc.showZ = false;
+	}
+
+	function setView(next) {
+		view = next;
+		qa('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === next));
+		form.classList.toggle('is-preview', next === 'preview');
+		camera = next === '2d' ? ortho : persp;
+		tc.camera = camera;
+		orbitO.enabled = camera === ortho;
+		orbitP.enabled = camera === persp;
+		grid.visible = next === '3d';
+		frame.visible = next !== 'preview';
+		if (next === 'preview') startClock(0);
+		else stopClock();
+		attachGizmo();
+		applyAxes();
+		frameCamera();
+	}
+
+	/* ---------- Časová os ---------- */
+
+	const clock = { playing: false, t0: 0, offset: 0 };
+	let duration = 0;
+	const now = () => (clock.playing ? clock.offset + (performance.now() - clock.t0) / 1000 : clock.offset);
+
+	function updateDuration() {
+		duration = 0;
+		layers.forEach((l) => {
+			const m = media[l.id];
+			const len = l.type === 'video' && m && m.el && Number.isFinite(m.el.duration) ? m.el.duration : 0;
+			duration = Math.max(duration, (l.start || 0) + len);
+		});
+		duration = Math.round(duration * 10) / 10;
+		q('[data-duration]').textContent = String(duration);
+	}
+
+	function startClock(t) {
+		clock.offset = t;
+		clock.t0 = performance.now();
+		clock.playing = true;
+		q('[data-act="play"]').textContent = '❚❚';
+		layers.forEach((l) => {
+			const m = media[l.id];
+			if (!m || !m.el) return;
+			m.el.loop = !!l.loop;
+			m.el.muted = !l.sound;
+			m.el.pause();
+			const local = t - (l.start || 0);
+			m.el.currentTime = Math.max(0, local);
+		});
+	}
+	function pauseClock() {
+		clock.offset = now();
+		clock.playing = false;
+		q('[data-act="play"]').textContent = '▶';
+		Object.values(media).forEach((m) => { if (m.el) m.el.pause(); });
+	}
+	function stopClock() {
+		pauseClock();
+		clock.offset = 0;
+		Object.values(media).forEach((m) => { if (m.el) { m.el.muted = true; m.el.currentTime = 0; } });
+	}
+	function togglePlay() {
+		if (clock.playing) pauseClock();
+		else startClock(duration && now() >= duration ? 0 : now());
+	}
+
+	const scrub = q('[data-scrub]');
+	scrub.addEventListener('input', () => {
+		const t = (scrub.value / 1000) * (duration || 0);
+		const wasPlaying = clock.playing;
+		pauseClock();
+		clock.offset = t;
+		layers.forEach((l) => {
+			const m = media[l.id];
+			if (m && m.el) m.el.currentTime = Math.max(0, t - (l.start || 0));
+		});
+		if (wasPlaying) startClock(t);
+	});
+
+	function tickClock() {
+		const t = now();
+		const timing = clock.playing || view === 'preview';
+		layers.forEach((l) => {
+			const m = media[l.id];
+			if (!m) return;
+			const on = l.visible && !!l.url && (!timing || t >= (l.start || 0));
+			m.mesh.visible = on;
+			if (m.el && clock.playing) {
+				const local = t - (l.start || 0);
+				const shouldPlay = local >= 0 && (l.loop || local < (m.el.duration || Infinity));
+				if (shouldPlay && m.el.paused) { m.el.muted = !l.sound; m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => {}); }); }
+				if (!shouldPlay && !m.el.paused) m.el.pause();
+			}
+		});
+		if (clock.playing && duration && t >= duration && !layers.some((l) => l.loop)) pauseClock();
+		const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+		q('[data-time]').textContent = fmt(Math.max(0, t));
+		if (!scrub.matches(':active') && duration) scrub.value = String(Math.min(1000, Math.round((t % (duration || 1)) / duration * 1000)));
+	}
+
+	/* ---------- Výber na plátne a kvapkadlo ---------- */
+
+	const raycaster = new THREE.Raycaster();
+	const pointer = new THREE.Vector2();
+	let downAt = null;
+
+	function setPicking(on) {
+		const l = sel();
+		picking = on && !!l && !!media[l.id];
+		form.classList.toggle('is-picking', picking);
+		q('[data-pickhint]').hidden = !picking;
+		q('[data-act="pick-color"]').classList.toggle('is-active', picking);
+		attachGizmo();
+	}
+
+	renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+	renderer.domElement.addEventListener('pointerup', (e) => {
+		if (!downAt || dragging) { downAt = null; return; }
+		const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+		downAt = null;
+		if (moved > 6 || view === 'preview') return;
+		const rect = renderer.domElement.getBoundingClientRect();
+		pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+		raycaster.setFromCamera(pointer, camera);
+		if (picking) {
+			const l = sel();
+			const hit = raycaster.intersectObject(media[l.id].mesh)[0];
+			if (!hit || !hit.uv) return;
+			const color = sampleLayer(l, hit.uv);
+			if (!color) return;
+			pushUndo();
+			l.chroma.color = color;
+			l.chroma.on = true;
+			syncLayer(l);
+			save();
+			fillPanel();
+			setPicking(false);
+			return;
+		}
+		if (tc.dragging || tc.axis) return;
+		// Klik na vrstvu ju vyberie (najvrchnejšia viditeľná), klik mimo vyberie dielo.
+		const meshes = layers.map((l) => media[l.id] && media[l.id].mesh).filter((m) => m && m.visible);
+		const hits = raycaster.intersectObjects(meshes);
+		if (hits.length) {
+			hits.sort((a, b) => b.object.renderOrder - a.object.renderOrder);
+			select(hits[0].object.userData.id);
+		} else {
+			select(null);
+		}
+	});
+
+	const sampler = document.createElement('canvas');
+	function sampleLayer(l, uv) {
+		const m = media[l.id];
+		const src = m.el || (m.tex && m.tex.image);
+		const w = m.el ? m.el.videoWidth : src && src.width;
+		const h = m.el ? m.el.videoHeight : src && src.height;
+		if (!w || !h) return null;
+		const k = Math.min(1, 960 / Math.max(w, h));
+		sampler.width = Math.round(w * k);
+		sampler.height = Math.round(h * k);
+		const ctx = sampler.getContext('2d', { willReadFrequently: true });
+		ctx.drawImage(src, 0, 0, sampler.width, sampler.height);
+		const x = Math.min(sampler.width - 3, Math.max(0, Math.round(uv.x * sampler.width) - 1));
+		const y = Math.min(sampler.height - 3, Math.max(0, Math.round((1 - uv.y) * sampler.height) - 1));
+		try {
+			const d = ctx.getImageData(x, y, 3, 3).data;
+			let r = 0; let g = 0; let b = 0;
+			for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+			return rgbToHex(r / 9, g / 9, b / 9);
+		} catch (err) {
+			message('Súbor je na inom serveri, ktorý nedovolí čítať farby. Vyber farbu ručne.');
+			return null;
+		}
+	}
+
+	/* ---------- Dielo (trigger) ---------- */
+
+	function setTarget(url) {
+		targetUrl = url || '';
+		if (targetTex) { targetTex.dispose(); targetTex = null; }
+		if (!targetUrl) { updateTargetMaterial(); refresh(); return; }
+		loader.load(targetUrl, (tex) => {
+			tex.encoding = THREE.sRGBEncoding;
+			targetTex = tex;
+			if (tex.image && tex.image.width) targetAspect = tex.image.height / tex.image.width;
+			updateTargetMaterial();
+			layers.forEach(syncLayer);
+			frameCamera();
+			refresh();
+		}, undefined, () => message('Fotku diela sa nepodarilo načítať.'));
+	}
+
+	function updateTargetMaterial() {
+		const checker = q('[data-checker]').checked;
+		targetMat.map = checker ? checkerTex : targetTex;
+		targetMat.color.set(targetMat.map ? 0xffffff : 0x9a9a96);
+		if (checker) checkerTex.repeat.set(8, 8 * targetAspect);
+		targetMat.needsUpdate = true;
+		targetMesh.geometry.dispose();
+		targetMesh.geometry = new THREE.PlaneGeometry(1, targetAspect);
+		frame.geometry.dispose();
+		frame.geometry = new THREE.EdgesGeometry(targetMesh.geometry);
+		grid.position.y = -targetAspect / 2;
+	}
+
+	/* ---------- Kamera a vykresľovanie ---------- */
+
+	function frameCamera() {
+		const w = stage.clientWidth || 1;
+		const h = stage.clientHeight || 1;
+		const aspect = w / h;
+		let size = Math.max(1, targetAspect);
+		layers.forEach((l) => { size = Math.max(size, Math.abs(l.s[0]) + Math.abs(l.p[0]) * 2, Math.abs(l.s[1]) * layerHeight(l) + Math.abs(l.p[1]) * 2); });
+		size *= 1.25;
+		const halfH = Math.max(size / 2, size / 2 / aspect);
+		ortho.left = -halfH * aspect;
+		ortho.right = halfH * aspect;
+		ortho.top = halfH;
+		ortho.bottom = -halfH;
+		ortho.zoom = 1;
+		ortho.position.set(0, 0, 10);
+		orbitO.target.set(0, 0, 0);
+		ortho.updateProjectionMatrix();
+		orbitO.update();
+		persp.aspect = aspect;
+		const dist = halfH / Math.tan((persp.fov * deg) / 2) * 1.05;
+		const dir = view === 'preview' ? new THREE.Vector3(0.25, 0.08, 1) : new THREE.Vector3(0.6, 0.35, 1);
+		persp.position.copy(dir.normalize().multiplyScalar(dist));
+		persp.updateProjectionMatrix();
+		orbitP.target.set(0, 0, 0);
+		orbitP.update();
+	}
+
+	function resize() {
+		const w = stage.clientWidth;
+		const h = stage.clientHeight;
+		if (!w || !h) return;
+		renderer.setSize(w, h, false);
+		const aspect = w / h;
+		const halfH = (ortho.top - ortho.bottom) / 2;
+		ortho.left = -halfH * aspect;
+		ortho.right = halfH * aspect;
+		ortho.updateProjectionMatrix();
+		persp.aspect = aspect;
+		persp.updateProjectionMatrix();
+	}
+	new ResizeObserver(resize).observe(stage);
+
+	function refresh() {
+		q('[data-empty]').hidden = !!targetUrl || layers.length > 0;
+	}
+
+	let msgTimer = null;
+	function message(text) {
+		const el = q('[data-msg]');
+		clearTimeout(msgTimer);
+		el.textContent = text;
+		el.hidden = !text;
+		if (text) msgTimer = setTimeout(() => { el.hidden = true; }, 8000);
+	}
+
+	document.addEventListener('keydown', (e) => {
+		const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+		if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey && !typing) { e.preventDefault(); undo(); return; }
+		if (typing) return;
+		if (e.key === 'w') setTool('translate');
+		if (e.key === 'e') setTool('rotate');
+		if (e.key === 'r') setTool('scale');
+		if (e.key === 'Escape') setPicking(false);
+		if ((e.key === 'Delete' || e.key === 'Backspace') && sel()) { e.preventDefault(); q('[data-act="delete"]').click(); }
+	});
+
+	renderer.setAnimationLoop(() => {
+		if (camera === persp) orbitP.update();
+		tickClock();
+		renderer.render(scene, camera);
+	});
+
+	// Štart
+	updateTargetMaterial();
+	syncAll();
+	save(false);
+	resize();
+	frameCamera();
+	setTarget(targetUrl);
+	select(null);
+}
+
+function makeChecker() {
+	const c = document.createElement('canvas');
+	c.width = c.height = 32;
+	const ctx = c.getContext('2d');
+	ctx.fillStyle = '#ffffff';
+	ctx.fillRect(0, 0, 32, 32);
+	ctx.fillStyle = '#c8cbd0';
+	ctx.fillRect(0, 0, 16, 16);
+	ctx.fillRect(16, 16, 16, 16);
+	const tex = new THREE.CanvasTexture(c);
+	tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+	tex.magFilter = THREE.NearestFilter;
+	tex.encoding = THREE.sRGBEncoding;
+	return tex;
+}

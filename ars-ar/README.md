@@ -14,6 +14,14 @@ Web musí bežať na **HTTPS**, inak mobilné prehliadače nepovolia kameru.
 
 Samostatná stránka na správu diel mimo administrácie WordPressu (podobne ako Artivive Bridge). Prihlásiš sa bežným účtom z webu (stačí rola Autor, ten vidí a upravuje len svoje diela; Editor a Administrátor všetky). V štúdiu sú diela ako dlaždice so stavom (naživo / chýba fotka / chýba video / vypnuté), tlačidlo Pridať dielo a pri každom diele fotka, video, editor scény, odstránenie farby, odkaz a značka AprilTag. Uloženie je hneď naživo. Odkaz „AR štúdio“ je aj v hornej lište WordPressu.
 
+## Vrstvy (ako Artivive Bridge)
+
+V AR štúdiu má každé dielo ľubovoľný počet vrstiev (max. 20): videá a obrázky (aj PNG s priehľadnosťou).
+- Vpravo zoznam vrstiev: pridať video/obrázok, poradie ▲▼ (hore = vpredu), oko (viditeľnosť), zámok, duplikovať, zmazať.
+- Vľavo nastavenia vybranej vrstvy: umiestnenie (X/Y/Z, otočenie, mierka), priehľadnosť (farba + kvapkadlo, tolerancia, mäkkosť), „Prispôsobiť a orezať na dielo“, orez zo strán, zvuk (len jedna vrstva), dokola, plynulé objavenie, začiatok v sekundách.
+- Dole časová os s prehrávaním, prepínač 2D / 3D / Náhľad (náhľad rešpektuje začiatky vrstiev).
+- Staré diela sa automaticky prevedú na jednu vrstvu. /ar/ prehráva všetky viditeľné vrstvy vo všetkých enginoch.
+
 ## Ako pridať dielo
 
 1. **AR Galéria → Pridať dielo**

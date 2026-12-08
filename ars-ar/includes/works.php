@@ -139,6 +139,13 @@ function ars_ar_render_metabox( $post ) {
 			<?php endif; ?>
 			<p class="description">Odfoť dielo rovno spredu, bez okolia a odleskov. Funguje najlepšie dielo s množstvom detailov a kontrastu, hladké plochy a opakujúce sa vzory sa rozpoznávajú horšie.</p>
 		</div>
+		<?php if ( '' !== (string) get_post_meta( $post->ID, '_ars_layers', true ) ) : ?>
+		<div class="ars-ar-meta__col">
+			<h4>2. Vrstvy (videá a obrázky)</h4>
+			<p>Toto dielo má vrstvy z AR štúdia (<?php echo count( ars_ar_get_layers( $post->ID ) ); ?>). Videá, obrázky a ich umiestnenie uprav v štúdiu.</p>
+			<p><a class="button button-primary" href="<?php echo esc_url( ars_ar_studio_url( array( 'dielo' => $post->ID ) ) ); ?>">Otvoriť v AR štúdiu</a></p>
+		</div>
+		<?php else : ?>
 		<div class="ars-ar-meta__col">
 			<h4>2. Video, ktoré sa prehrá na diele</h4>
 			<div class="ars-ar-preview" data-preview="video">
@@ -155,6 +162,7 @@ function ars_ar_render_metabox( $post ) {
 				<input type="url" class="widefat" name="ars_video_url" value="<?php echo esc_attr( $w['external'] ); ?>" placeholder="https://…/video.mp4"></label></p>
 			<p class="description">Video by malo mať rovnaký pomer strán ako dielo, inak sa roztiahne. Odporúčané MP4 (H.264), 720p, do 20 MB.</p>
 		</div>
+		<?php endif; ?>
 	</div>
 	<hr>
 	<p>
@@ -176,6 +184,10 @@ add_action( 'add_meta_boxes', function () {
 } );
 
 function ars_ar_render_editor( $post ) {
+	if ( '' !== (string) get_post_meta( $post->ID, '_ars_layers', true ) ) {
+		echo '<p>Dielo má vrstvy – editor je v <a href="' . esc_url( ars_ar_studio_url( array( 'dielo' => $post->ID ) ) ) . '">AR štúdiu</a>.</p>';
+		return;
+	}
 	$w      = ars_ar_get_work( $post->ID );
 	$target = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
 	include ARS_AR_DIR . 'templates/editor.php';
@@ -268,7 +280,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 
 /** Editor je ES modul (three.js). */
 add_filter( 'script_loader_tag', function ( $tag, $handle ) {
-	if ( 'ars-ar-editor' === $handle && false === strpos( $tag, 'type="module"' ) ) {
+	if ( in_array( $handle, array( 'ars-ar-editor', 'ars-ar-studio-editor' ), true ) && false === strpos( $tag, 'type="module"' ) ) {
 		$tag = preg_replace( '/<script(?![^>]*type=)/', '<script type="module"', $tag, 1 );
 		$tag = str_replace( array( "type='text/javascript'", 'type="text/javascript"' ), 'type="module"', $tag );
 	}

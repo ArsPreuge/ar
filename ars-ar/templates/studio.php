@@ -31,7 +31,8 @@ if ( $editing && ! $post ) {
 <?php wp_print_styles(); // len to, čo zaradil plugin a wp_enqueue_media (téma sa tu nenačítava) ?>
 <style>:root{--accent:<?php echo esc_html( $s['accent'] ); ?>}</style>
 </head>
-<body class="ars-studio wp-core-ui">
+<body class="ars-studio wp-core-ui<?php echo $editing ? ' is-editor' : ''; ?>">
+<?php if ( ! $editing ) : ?>
 <header class="st-top">
 	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-dot"></span><?php echo esc_html( $s['title'] ); ?> <small>štúdio</small></a>
 	<?php if ( is_user_logged_in() ) : ?>
@@ -46,8 +47,9 @@ if ( $editing && ! $post ) {
 		</nav>
 	<?php endif; ?>
 </header>
+<?php endif; ?>
 
-<main class="st-main">
+<main class="<?php echo $editing ? 'st-editor' : 'st-main'; ?>">
 <?php if ( ! is_user_logged_in() ) : ?>
 	<div class="st-login">
 		<h1>Prihlásenie</h1>
@@ -61,31 +63,10 @@ if ( $editing && ! $post ) {
 
 <?php elseif ( $editing ) : ?>
 	<?php // phpcs:disable WordPress.Security.NonceVerification ?>
-	<p class="st-back"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>">← Všetky diela</a></p>
 	<?php if ( isset( $_GET['ulozene'] ) ) : ?>
-		<div class="st-notice">Uložené. Zmeny sú hneď naživo v galérii.</div>
+		<div class="st-toast" data-toast>Uložené. Zmeny sú hneď naživo v galérii.</div>
 	<?php endif; ?>
-	<form class="st-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-		<input type="hidden" name="action" value="ars_ar_studio_save">
-		<input type="hidden" name="post_ID" value="<?php echo esc_attr( $post->ID ); ?>">
-		<div class="st-titlebar">
-			<input type="text" name="post_title" class="st-title" value="<?php echo esc_attr( $post->post_title ); ?>" placeholder="Názov diela" required>
-			<button type="submit" class="button button-primary button-large">Uložiť</button>
-		</div>
-		<section class="st-card">
-			<?php ars_ar_render_metabox( $post ); ?>
-		</section>
-		<section class="st-card">
-			<h2>Umiestnenie videa a odstránenie farby</h2>
-			<?php ars_ar_render_editor( $post ); ?>
-		</section>
-		<div class="st-actions">
-			<button type="submit" class="button button-primary button-large">Uložiť</button>
-			<?php if ( $post->ID ) : ?>
-				<a class="st-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $post->ID ), 'ars_ar_studio_delete_' . $post->ID ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')">Zmazať dielo</a>
-			<?php endif; ?>
-		</div>
-	</form>
+	<?php include ARS_AR_DIR . 'templates/studio-editor.php'; ?>
 
 <?php else : ?>
 	<?php $works = ars_ar_studio_works(); ?>
@@ -103,8 +84,10 @@ if ( $editing && ! $post ) {
 			<?php foreach ( $works as $w ) : ?>
 				<?php
 				$img    = $w['target_id'] ? ars_ar_target_image( $w['target_id'] ) : null;
-				$live   = $w['active'] && $w['video'] && $img && get_post_status( $w['id'] ) === 'publish';
-				$status = $live ? 'naživo' : ( ! $img ? 'chýba fotka' : ( ! $w['video'] ? 'chýba video' : 'vypnuté' ) );
+				$nl     = count( ars_ar_viewer_layers( $w['id'] ) );
+				$live   = $w['active'] && $nl && $img && get_post_status( $w['id'] ) === 'publish';
+				$status = $live ? 'naživo' : ( ! $img ? 'chýba fotka' : ( ! $nl ? 'bez vrstiev' : 'vypnuté' ) );
+				$status .= $nl ? ' · ' . $nl . ( 1 === $nl ? ' vrstva' : ( $nl < 5 ? ' vrstvy' : ' vrstiev' ) ) : '';
 				?>
 				<a class="st-tile" href="<?php echo esc_url( ars_ar_studio_url( array( 'dielo' => $w['id'] ) ) ); ?>">
 					<span class="st-thumb"><?php if ( $img ) : ?><img src="<?php echo esc_url( $img['url'] ); ?>" alt="" loading="lazy"><?php endif; ?></span>

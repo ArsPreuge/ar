@@ -37,9 +37,7 @@ add_action( 'template_redirect', function () {
 	$can = is_user_logged_in() && current_user_can( 'edit_posts' );
 	if ( $can ) {
 		wp_enqueue_media();
-		wp_enqueue_style( 'ars-ar-admin', ARS_AR_URL . 'assets/admin.css', array(), ARS_AR_VERSION );
-		wp_enqueue_script( 'ars-ar-metabox', ARS_AR_URL . 'assets/metabox.js', array( 'jquery' ), ARS_AR_VERSION, true );
-		wp_enqueue_script( 'ars-ar-editor', ARS_AR_URL . 'assets/editor.js', array(), ARS_AR_VERSION, true );
+		wp_enqueue_script( 'ars-ar-studio-editor', ARS_AR_URL . 'assets/studio-editor.js', array( 'media-editor' ), ARS_AR_VERSION, true );
 	}
 	wp_enqueue_style( 'ars-ar-studio', ARS_AR_URL . 'assets/studio.css', array( 'dashicons', 'buttons' ), ARS_AR_VERSION );
 	include ARS_AR_DIR . 'templates/studio.php';

@@ -95,7 +95,7 @@ function updateSoundButton() {
 
 function unlockVideo() {
 	// Volá sa priamo z dotyku na tlačidlo – odomkne prehrávanie aj so zvukom.
-	const first = cfg.works.find(Boolean);
+	const first = cfg.works.find((w) => w && w.video);
 	if (!first) return;
 	video.src = first.video;
 	video.dataset.index = String(cfg.works.indexOf(first));
@@ -104,9 +104,26 @@ function unlockVideo() {
 	if (p && p.then) p.then(() => { if (current === null) video.pause(); }).catch(() => { soundOn = false; video.muted = true; updateSoundButton(); });
 }
 
-function playWork(index) {
+let mainTimer = null;
+function playWork(index, delayed = false) {
 	const work = cfg.works[index];
 	if (!work) return;
+	if (!delayed) startLayers(index);
+	clearTimeout(mainTimer);
+	if (!work.video) return;
+	const main = workLayers(work).find((l) => l.main);
+	if (main && main.start > 0 && !delayed) {
+		// Hlavné video s oneskorením: prehrávač pripravíme hneď, spustíme neskôr.
+		if (video.dataset.index !== String(index)) {
+			video.src = work.video;
+			video.dataset.index = String(index);
+		}
+		video.pause();
+		video.currentTime = 0;
+		completed = false;
+		mainTimer = setTimeout(() => { if (current === index) playWork(index, true); }, main.start * 1000);
+		return;
+	}
 	if (video.dataset.index !== String(index)) {
 		video.src = work.video;
 		video.dataset.index = String(index);
@@ -135,6 +152,8 @@ function stopWork(beacon = false) {
 	const work = cfg.works[current];
 	if (watchStart) watched += (performance.now() - watchStart) / 1000;
 	watchStart = 0;
+	clearTimeout(mainTimer);
+	stopLayers(current);
 	video.pause();
 	if (work && watched >= 0.5) {
 		track('view', { w: work.id, sec: Math.round(watched * 10) / 10, done: completed ? 1 : 0 }, beacon);
@@ -350,27 +369,112 @@ function edgeGeometry(height) {
 	return new THREE.PlaneGeometry(EDGE_BLEED, height * EDGE_BLEED);
 }
 
-/** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
-function makePlane(work) {
+/* ---------- Vrstvy diela ---------- */
+
+/** Vrstvy diela; staré konfigurácie (jedno video + scéna) sa prevedú na jednu vrstvu. */
+function workLayers(work) {
+	if (Array.isArray(work.layers) && work.layers.length) return work.layers;
 	const sc = work.scene || {};
-	const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
-	const material = new THREE.MeshBasicMaterial({ map: texture, alphaMap: edgeMap, transparent: true, opacity: 0, side: THREE.DoubleSide });
-	if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
-	const plane = new THREE.Mesh(edgeGeometry(height), material);
+	return [{ id: 'l0', type: 'video', url: work.video, main: true, fit: sc.fit === 'video' ? 'media' : 'target', ma: sc.va || 0, crop: [0, 0, 0, 0], p: sc.p, r: sc.r, s: sc.s, chroma: work.chroma, fade: true, loop: work.loop, start: 0 }];
+}
+
+// Médiá vedľajších vrstiev (hlavné video so zvukom ide cez zdieľaný prehrávač `video`).
+const layerMedia = {};
+function layerMedium(work, layer) {
+	const key = work.id + ':' + layer.id;
+	if (layerMedia[key]) return layerMedia[key];
+	let m;
+	if (layer.type === 'image') {
+		const tex = new THREE.TextureLoader().load(layer.url, () => { m.ready = true; });
+		tex.encoding = THREE.sRGBEncoding;
+		m = { tex, ready: false, el: null };
+	} else {
+		const el = document.createElement('video');
+		el.setAttribute('playsinline', '');
+		el.setAttribute('webkit-playsinline', '');
+		el.crossOrigin = 'anonymous';
+		el.muted = true;
+		el.preload = 'auto';
+		el.loop = !!layer.loop;
+		el.src = layer.url;
+		const tex = new THREE.VideoTexture(el);
+		tex.encoding = THREE.sRGBEncoding;
+		tex.minFilter = THREE.LinearFilter;
+		tex.generateMipmaps = false;
+		m = { tex, el, get ready() { return el.readyState >= 2; } };
+	}
+	layerMedia[key] = m;
+	return m;
+}
+
+/** Rovina vrstvy: výška podľa diela alebo média, orez cez UV. */
+function layerGeometry(work, layer) {
+	const [l = 0, t = 0, r = 0, b = 0] = layer.crop || [];
+	const w = Math.max(0.05, 1 - l - r);
+	const h = Math.max(0.05, 1 - t - b);
+	const height = layer.fit === 'media' && layer.ma ? layer.ma * h / w : work.aspect;
+	const g = edgeGeometry(height);
+	const uv = g.attributes.uv;
+	for (let i = 0; i < uv.count; i++) uv.setXY(i, l + uv.getX(i) * w, b + uv.getY(i) * h);
+	uv.needsUpdate = true;
+	return g;
+}
+
+/** Spoločné: skupina vrstiev pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
+function makePlane(work) {
+	const group = new THREE.Group();
 	const deg = Math.PI / 180;
-	const [px = 0, py = 0, pz = 0] = sc.p || [];
-	const [rx = 0, ry = 0, rz = 0] = sc.r || [];
-	const [sx = 1, sy = 1] = sc.s || [];
-	plane.position.set(px, py, pz);
-	plane.rotation.set(rx * deg, ry * deg, rz * deg);
-	plane.scale.set(sx, sy, 1);
-	return plane;
+	workLayers(work).forEach((layer, i) => {
+		const medium = layer.main ? { tex: texture, el: video, get ready() { return video.readyState >= 2; } } : layerMedium(work, layer);
+		const material = new THREE.MeshBasicMaterial({ map: medium.tex, alphaMap: edgeMap, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+		if (layer.chroma && layer.chroma.on) applyChroma(material, layer.chroma);
+		const mesh = new THREE.Mesh(layerGeometry(work, layer), material);
+		const [px = 0, py = 0, pz = 0] = layer.p || [];
+		const [rx = 0, ry = 0, rz = 0] = layer.r || [];
+		const [sx = 1, sy = 1] = layer.s || [];
+		mesh.position.set(px, py, pz);
+		mesh.rotation.set(rx * deg, ry * deg, rz * deg);
+		mesh.scale.set(sx, sy, 1);
+		mesh.renderOrder = 10 + i;
+		mesh.userData = { layer, medium };
+		group.add(mesh);
+	});
+	return group;
+}
+
+let foundAt = 0;
+const layerTimers = [];
+
+function startLayers(index) {
+	const work = cfg.works[index];
+	foundAt = performance.now();
+	layerTimers.splice(0).forEach(clearTimeout);
+	workLayers(work).forEach((layer) => {
+		if (layer.main || layer.type !== 'video') return;
+		const m = layerMedium(work, layer);
+		const go = () => { m.el.currentTime = 0; m.el.play().catch(() => {}); };
+		if (layer.start > 0) layerTimers.push(setTimeout(go, layer.start * 1000));
+		else go();
+	});
+}
+
+function stopLayers(index) {
+	layerTimers.splice(0).forEach(clearTimeout);
+	const work = cfg.works[index];
+	if (!work) return;
+	workLayers(work).forEach((layer) => {
+		if (!layer.main && layer.type === 'video') layerMedium(work, layer).el.pause();
+	});
+}
+
+function setPlaneOpacity(plane, v) {
+	plane.children.forEach((m) => { m.material.opacity = v; });
 }
 
 function onFound(index, plane) {
 	const work = cfg.works[index];
 	current = index;
-	plane.material.opacity = 0;
+	setPlaneOpacity(plane, 0);
 	playWork(index);
 	showHud(work);
 	track('found', { w: work.id });
@@ -385,8 +489,14 @@ function onLost() {
 }
 
 function fadePlane(index, plane) {
-	const target = index === current && video.readyState >= 2 ? 1 : 0;
-	plane.material.opacity += (target - plane.material.opacity) * 0.18;
+	const elapsed = (performance.now() - foundAt) / 1000;
+	plane.children.forEach((mesh) => {
+		const { layer, medium } = mesh.userData;
+		const on = index === current && medium.ready && elapsed >= (layer.start || 0);
+		const target = on ? 1 : 0;
+		const mat = mesh.material;
+		mat.opacity = layer.fade === false ? target : mat.opacity + (target - mat.opacity) * 0.18;
+	});
 }
 
 /* ---------- 8th Wall (skúšobný režim: /ar/?engine=8thwall) ---------- */
@@ -1129,18 +1239,7 @@ async function start() {
 	cfg.works.forEach((work, index) => {
 		if (!work) return;
 		const anchor = mindar.addAnchor(index);
-		const sc = work.scene || {};
-		const height = sc.fit === 'video' && sc.va ? sc.va : work.aspect;
-		const material = new THREE.MeshBasicMaterial({ map: texture, alphaMap: edgeMap, transparent: true, opacity: 0, side: THREE.DoubleSide });
-		if (work.chroma && work.chroma.on) applyChroma(material, work.chroma);
-		const plane = new THREE.Mesh(edgeGeometry(height), material);
-		const deg = Math.PI / 180;
-		const [px = 0, py = 0, pz = 0] = sc.p || [];
-		const [rx = 0, ry = 0, rz = 0] = sc.r || [];
-		const [sx = 1, sy = 1] = sc.s || [];
-		plane.position.set(px, py, pz);
-		plane.rotation.set(rx * deg, ry * deg, rz * deg);
-		plane.scale.set(sx, sy, 1);
+		const plane = makePlane(work);
 		// Stabilizovaný „držiak“ – MindAR zapisuje surovú polohu do anchor.group, video visí na holderi.
 		const holder = new THREE.Group();
 		holder.visible = false;
@@ -1181,7 +1280,7 @@ async function start() {
 			rotFilter.reset();
 			qPrev.set(0, 0, 0, 1);
 			current = index;
-			plane.material.opacity = 0;
+			setPlaneOpacity(plane, 0);
 			playWork(index);
 			showHud(work);
 			track('found', { w: work.id });
@@ -1214,9 +1313,7 @@ async function start() {
 	renderer.setAnimationLoop(() => {
 		// Video plynulo „vystúpi“ z diela až keď má prvý snímok.
 		mindar.anchors.forEach((a) => {
-			if (!a.plane) return;
-			const target = a.targetIndex === current && video.readyState >= 2 ? 1 : 0;
-			a.plane.material.opacity += (target - a.plane.material.opacity) * 0.18;
+			if (a.plane) fadePlane(a.targetIndex, a.plane);
 		});
 		renderer.render(scene, camera);
 	});
