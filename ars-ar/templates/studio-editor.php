@@ -89,7 +89,6 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 						<button type="button" data-act="delete" title="Zmazať vrstvu"><i data-ic="trash"></i></button>
 					</div>
 				</div>
-				<button type="button" class="bx-btn bx-btn--ghost" data-act="replace">Vymeniť súbor</button>
 
 				<details open>
 					<summary>Umiestnenie</summary>
