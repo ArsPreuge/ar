@@ -438,3 +438,4 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .bx-layers [data-list] .bx-item.is-dragging { background: #fff; }
 .bx-layers .bx-item__name { font-weight: 400; }
 .bx-layers .bx-item { padding: 14px 8px; } .bx-layers .bx-add .bx-btn--add { padding: 15px 8px; }
+.bx-layers .bx-item.is-selected .bx-item__name { font-weight: 650; }
