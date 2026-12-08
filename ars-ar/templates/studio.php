@@ -153,6 +153,7 @@ if ( $editing && ! $post ) {
 				<div class="st-tile__body">
 					<div class="st-tile__text">
 						<a draggable="false" href="<?php echo esc_url( $ars_edit ); ?>"><strong><span class="st-live<?php echo $live ? ' is-live' : ''; ?>" title="<?php echo esc_attr( $status ); ?>"></span><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
+						<small class="st-date" title="Naposledy upravené"><?php echo esc_html( get_the_modified_date( 'j. n. Y · H:i', $w['id'] ) ); ?></small>
 					</div>
 					<span class="st-views" title="Zobrazenia za posledných 30 dní"><svg class="st-ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><?php echo esc_html( number_format_i18n( $ars_views ) ); ?></span>
 				</div>
