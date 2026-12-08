@@ -101,6 +101,7 @@ function ars_ar_sanitize_chroma( $in ) {
 	}
 	return array(
 		'on'    => ! empty( $in['on'] ),
+		'removed' => ! empty( $in['removed'] ), // všetky farby zmazané košom
 		'color' => $color ? $color : '#00b140',
 		'extra' => $extra,
 		'alpha' => $num( 'alpha', 100 ),

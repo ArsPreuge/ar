@@ -363,7 +363,8 @@ function init(form) {
 			set(q(`[data-extra-color="${i}"]`), c.color);
 			['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
 		});
-		q('[data-act="add-color"]').hidden = extra.length >= 3;
+		q('[data-main-key]').hidden = !!l.chroma.removed;
+		q('[data-act="add-color"]').hidden = !l.chroma.removed && extra.length >= 3;
 		['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
 		set(q('[data-l="sound"]'), l.sound);
 		set(q('[data-l="loop"]'), l.loop);
@@ -556,7 +557,16 @@ function init(form) {
 			}
 			break;
 		case 'add-color':
-			if (l && (l.chroma.extra || []).length < 3) {
+			if (l && l.chroma.removed) {
+				// Všetky farby boli zmazané: nová farba sa stane hlavnou.
+				pushUndo();
+				Object.assign(l.chroma, { removed: false, on: true, color: '#ffffff' });
+				syncLayer(l);
+				save();
+				fillPanel();
+				pickSlot = 0;
+				setPicking(true);
+			} else if (l && (l.chroma.extra || []).length < 3) {
 				pushUndo();
 				l.chroma.extra = [...(l.chroma.extra || []), normExtra('#ffffff', l.chroma)];
 				l.chroma.on = true;
@@ -570,7 +580,15 @@ function init(form) {
 		case 'remove-color':
 			if (l) {
 				pushUndo();
-				l.chroma.extra = (l.chroma.extra || []).filter((c, i) => i !== +btn.dataset.slot - 1);
+				const slot = +btn.dataset.slot;
+				const ex = l.chroma.extra || [];
+				if (slot > 0) l.chroma.extra = ex.filter((c, i) => i !== slot - 1);
+				else if (ex.length) {
+					// Zmazaná prvá farba: jej miesto zaujme nasledujúca.
+					const [first, ...rest] = ex;
+					Object.assign(l.chroma, { color: first.color, alpha: first.alpha, tol: first.tol, soft: first.soft, spill: first.spill, extra: rest });
+				} else Object.assign(l.chroma, { on: false, removed: true });
+				if (picking) setPicking(false);
 				syncLayer(l);
 				save();
 				fillPanel();
