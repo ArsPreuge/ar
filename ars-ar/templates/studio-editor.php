@@ -21,7 +21,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 	<input type="hidden" name="ars_target_id" value="<?php echo esc_attr( $ars_w['target_id'] ); ?>">
 
 	<header class="bx-top">
-		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url() ); ?>" title="Všetky diela">←</a>
+		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url() ); ?>" title="Všetky diela"><i data-ic="back"></i></a>
 		<input type="text" name="post_title" class="bx-title" value="<?php echo esc_attr( $post->post_title ); ?>" placeholder="Názov diela" required>
 		<label class="bx-switch" title="Dielo je aktívne v galérii"><input type="checkbox" name="ars_active" value="1" <?php checked( $ars_w['active'] ); ?>><span></span> Naživo</label>
 		<span class="bx-dirty" data-dirty hidden>Neuložené zmeny</span>
@@ -62,10 +62,10 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				<div class="bx-layerhead">
 					<input type="text" data-l="name" class="bx-lname" placeholder="Názov vrstvy">
 					<div class="bx-icons">
-						<button type="button" data-act="duplicate" title="Duplikovať">⧉</button>
-						<button type="button" data-act="toggle-visible" title="Zobraziť / skryť">👁</button>
-						<button type="button" data-act="toggle-lock" title="Zamknúť">🔒</button>
-						<button type="button" data-act="delete" title="Zmazať vrstvu">🗑</button>
+						<button type="button" data-act="duplicate" title="Duplikovať"><i data-ic="copy"></i></button>
+						<button type="button" data-act="toggle-visible" title="Zobraziť / skryť"><i data-ic="eye"></i></button>
+						<button type="button" data-act="toggle-lock" title="Zamknúť"><i data-ic="unlock"></i></button>
+						<button type="button" data-act="delete" title="Zmazať vrstvu"><i data-ic="trash"></i></button>
 					</div>
 				</div>
 				<button type="button" class="bx-btn bx-btn--ghost" data-act="replace">Vymeniť súbor</button>
@@ -112,11 +112,11 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				<div class="bx-empty" data-empty>Vyber fotku diela vľavo a pridaj vrstvu vpravo.</div>
 				<div class="bx-msg" data-msg hidden></div>
 				<div class="bx-floatbar" data-floatbar hidden>
-					<button type="button" data-tool="translate" class="is-active" title="Posunúť (W)">✥</button>
-					<button type="button" data-tool="rotate" title="Otočiť (E)">⟳</button>
-					<button type="button" data-tool="scale" title="Veľkosť (R)">⤢</button>
+					<button type="button" data-tool="translate" class="is-active" title="Posunúť (W)"><i data-ic="move"></i></button>
+					<button type="button" data-tool="rotate" title="Otočiť (E)"><i data-ic="rotate"></i></button>
+					<button type="button" data-tool="scale" title="Veľkosť (R)"><i data-ic="scale"></i></button>
 					<span></span>
-					<button type="button" data-act="undo" title="Späť (Ctrl+Z)" disabled>↶</button>
+					<button type="button" data-act="undo" title="Späť (Ctrl+Z)" disabled><i data-ic="undo"></i></button>
 				</div>
 			</div>
 			<div class="bx-bottom">
@@ -128,8 +128,8 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				</div>
 			</div>
 			<div class="bx-timeline">
-				<button type="button" data-act="play" title="Prehrať">▶</button>
-				<button type="button" data-act="stop" title="Zastaviť">■</button>
+				<button type="button" data-act="play" title="Prehrať"><i data-ic="play"></i></button>
+				<button type="button" data-act="stop" title="Zastaviť"><i data-ic="stop"></i></button>
 				<span class="bx-time" data-time>00:00.0</span>
 				<input type="range" min="0" max="1000" value="0" data-scrub>
 				<span class="bx-dur">Trvanie: <strong data-duration>0</strong> s</span>
@@ -144,7 +144,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
 				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>
 			</div>
-			<p class="bx-hint">Hore v zozname = vpredu. Poradie meníš šípkami. Video so zvukom je označené 🔊.</p>
+			<p class="bx-hint">Hore v zozname = vpredu. Poradie meníš šípkami. Video so zvukom je označené reproduktorom.</p>
 		</aside>
 	</div>
 </form>

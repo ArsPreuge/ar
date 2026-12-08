@@ -8,9 +8,9 @@ import * as THREE from './vendor/three/three.module.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { TransformControls } from './vendor/three/TransformControls.js';
 
-const { applyChroma, CHROMA_DEFAULTS, rgbToHex } = await import(
-	new URL('./chroma.js' + new URL(import.meta.url).search, import.meta.url).href
-);
+const ver = new URL(import.meta.url).search;
+const { applyChroma, CHROMA_DEFAULTS, rgbToHex } = await import(new URL('./chroma.js' + ver, import.meta.url).href);
+const { icon } = await import(new URL('./studio-icons.js' + ver, import.meta.url).href);
 
 const form = document.querySelector('[data-bx]');
 if (form) init(form);
@@ -18,6 +18,8 @@ if (form) init(form);
 function init(form) {
 	const q = (sel) => form.querySelector(sel);
 	const qa = (sel) => Array.from(form.querySelectorAll(sel));
+	const setIcon = (el, name) => { if (el) el.innerHTML = icon(name); };
+	document.querySelectorAll('[data-ic]').forEach((el) => { el.outerHTML = icon(el.dataset.ic); });
 	const stage = q('[data-stage]');
 	const layersInput = q('[name="ars_layers"]');
 	const deg = Math.PI / 180;
@@ -263,10 +265,10 @@ function init(form) {
 			const li = document.createElement('li');
 			li.className = 'bx-item' + (l.id === selected ? ' is-selected' : '') + (l.visible ? '' : ' is-hidden');
 			li.dataset.id = l.id;
-			const icon = l.type === 'image' ? '🖼' : '🎞';
-			li.innerHTML = `<span class="bx-item__icon">${icon}</span><span class="bx-item__name"></span>`
-				+ `<span class="bx-item__flags">${l.sound ? '🔊' : ''}${l.locked ? '🔒' : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
-				+ '<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">▲</button><button type="button" data-move="down" title="Dozadu">▼</button></span>';
+			const kind = icon(l.type === 'image' ? 'image' : 'film');
+			li.innerHTML = `<span class="bx-item__icon">${kind}</span><span class="bx-item__name"></span>`
+				+ `<span class="bx-item__flags">${l.sound ? icon('sound') : ''}${l.locked ? icon('lock') : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
+				+ `<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">${icon('up')}</button><button type="button" data-move="down" title="Dozadu">${icon('down')}</button></span>`;
 			li.querySelector('.bx-item__name').textContent = l.name || 'Vrstva';
 			list.appendChild(li);
 		});
@@ -328,6 +330,8 @@ function init(form) {
 		qa('[data-only="video"]').forEach((el) => { el.hidden = l.type !== 'video'; });
 		q('[data-act="toggle-visible"]').classList.toggle('is-off', !l.visible);
 		q('[data-act="toggle-lock"]').classList.toggle('is-on', l.locked);
+		setIcon(q('[data-act="toggle-visible"]'), l.visible ? 'eye' : 'eye-off');
+		setIcon(q('[data-act="toggle-lock"]'), l.locked ? 'lock' : 'unlock');
 	}
 
 	qa('[data-f]').forEach((el) => {
@@ -592,7 +596,7 @@ function init(form) {
 		clock.offset = t;
 		clock.t0 = performance.now();
 		clock.playing = true;
-		q('[data-act="play"]').textContent = '❚❚';
+		setIcon(q('[data-act="play"]'), 'pause');
 		layers.forEach((l) => {
 			const m = media[l.id];
 			if (!m || !m.el) return;
@@ -606,7 +610,7 @@ function init(form) {
 	function pauseClock() {
 		clock.offset = now();
 		clock.playing = false;
-		q('[data-act="play"]').textContent = '▶';
+		setIcon(q('[data-act="play"]'), 'play');
 		Object.values(media).forEach((m) => { if (m.el) m.el.pause(); });
 	}
 	function stopClock() {

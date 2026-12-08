@@ -120,8 +120,8 @@ body.is-editor { overflow: hidden; }
 .bx-icons { display: flex; gap: 6px; }
 .bx-icons button { flex: 1; padding: 7px 0; border: 1px solid #d4d4cf; border-radius: 8px; background: #fff; cursor: pointer; font-size: 15px; }
 .bx-icons button:hover { border-color: #111; }
-.bx-icons .is-off { opacity: .4; }
-.bx-icons .is-on { background: #ffe7a8; }
+.bx-icons .is-off { color: #999; }
+.bx-icons .is-on { background: #111; color: #fff; border-color: #111; }
 
 .bx-center { display: flex; flex-direction: column; min-width: 0; background: #c9c9c6; }
 .bx-stage { position: relative; flex: 1; min-height: 0; }
@@ -171,3 +171,13 @@ body.is-editor { overflow: hidden; }
 	.bx-top { flex-wrap: wrap; }
 }
 .ars-studio [hidden] { display: none !important; }
+
+/* Ikony: minimalistické čierne línie */
+.bx-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; display: inline-block; }
+.bx-icons button, .bx-floatbar button, .bx-timeline button, .bx-back { color: #111; display: inline-flex; align-items: center; justify-content: center; }
+.bx-floatbar button.is-active { color: #fff; }
+.bx-back .bx-ic { width: 22px; height: 22px; }
+.bx-item__icon .bx-ic { width: 16px; height: 16px; color: #111; }
+.bx-item__flags { display: inline-flex; align-items: center; gap: 4px; }
+.bx-item__flags .bx-ic { width: 14px; height: 14px; color: #555; }
+.bx-item__order .bx-ic { width: 14px; height: 14px; }
