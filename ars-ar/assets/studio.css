@@ -231,3 +231,5 @@ body.is-editor { overflow: hidden; }
 .ars-studio .st-del:hover { background: #d63638; color: #fff; }
 .st-del .st-ic { width: 18px; height: 18px; }
 @media (hover: none) { .st-del { opacity: 1; } }
+.st-views { display: inline-flex; align-items: center; gap: 5px; padding-right: 6px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-views .st-ic { width: 16px; height: 16px; }

@@ -104,6 +104,7 @@ if ( $editing && ! $post ) {
 				?>
 				<?php
 				$ars_edit  = ars_ar_studio_url( array( 'dielo' => $w['id'] ) );
+				$ars_views = function_exists( 'ars_ar_work_found_count' ) ? ars_ar_work_found_count( $w['id'], 30 ) : 0;
 				// Náhľad ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a bez ich skriptov ostane prázdny.
 				$ars_thumb = $w['target_id'] ? wp_get_attachment_image_url( $w['target_id'], 'medium_large' ) : '';
 				$ars_thumb = $ars_thumb ? $ars_thumb : ( $img ? $img['url'] : '' );
@@ -116,6 +117,7 @@ if ( $editing && ! $post ) {
 						<div class="st-tile__text">
 							<a href="<?php echo esc_url( $ars_edit ); ?>"><strong><span class="st-live<?php echo $live ? ' is-live' : ''; ?>" title="<?php echo esc_attr( $status ); ?>"></span><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
 						</div>
+						<span class="st-views" title="Zobrazenia za posledných 30 dní"><svg class="st-ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><?php echo esc_html( number_format_i18n( $ars_views ) ); ?></span>
 					</div>
 				</div>
 			<?php endforeach; ?>
