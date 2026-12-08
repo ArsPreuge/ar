@@ -343,3 +343,16 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-side input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(52,120,246,.25); }
 .bx-lockgrp .bx-sl { grid-template-columns: 62px 1fr 38px; }
 .bx-lockgrp .bx-link .bx-ic { width: 15px; height: 15px; }
+
+/* Plávajúce panely: plátno cez celú plochu, panely nad ním s oblými rohmi a priesvitnosťou. */
+@media (min-width: 1001px) {
+	.bx-body { position: relative; display: block; }
+	.bx-center { position: absolute; inset: 0; }
+	.bx-side { position: absolute; top: 12px; bottom: 12px; z-index: 6; background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255,255,255,.6) !important; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.14); }
+	.bx-settings { left: 12px; width: 300px; }
+	.bx-layers { right: 12px; width: 260px; bottom: auto; max-height: calc(100% - 24px); }
+	.bx-floatbar { left: 326px; }
+	.bx-timeline { position: absolute; left: 326px; right: 286px; bottom: 12px; z-index: 6; border: 1px solid rgba(255,255,255,.6); border-radius: 14px; background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgba(0,0,0,.14); }
+	.bx-side details { border-top-color: rgba(0,0,0,.08); }
+	.bx-key { background: rgba(255,255,255,.5); }
+}
