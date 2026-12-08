@@ -87,15 +87,40 @@ if ( $editing && ! $post ) {
 				$nl     = count( ars_ar_viewer_layers( $w['id'] ) );
 				$live   = $w['active'] && $nl && $img && get_post_status( $w['id'] ) === 'publish';
 				$status = $live ? 'naživo' : ( ! $img ? 'chýba fotka' : ( ! $nl ? 'bez vrstiev' : 'vypnuté' ) );
-				$status .= $nl ? ' · ' . $nl . ( 1 === $nl ? ' vrstva' : ( $nl < 5 ? ' vrstvy' : ' vrstiev' ) ) : '';
 				?>
-				<a class="st-tile" href="<?php echo esc_url( ars_ar_studio_url( array( 'dielo' => $w['id'] ) ) ); ?>">
-					<span class="st-thumb"><?php if ( $img ) : ?><img src="<?php echo esc_url( $img['url'] ); ?>" alt="" loading="lazy"><?php endif; ?></span>
-					<span class="st-tile__body">
-						<strong><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong>
-						<span class="st-status<?php echo $live ? ' is-live' : ''; ?>"><?php echo esc_html( $status ); ?></span>
-					</span>
-				</a>
+				<?php
+				$ars_main  = current( array_filter( ars_ar_viewer_layers( $w['id'] ), function ( $l ) { return $l['main']; } ) );
+				$ars_edit  = ars_ar_studio_url( array( 'dielo' => $w['id'] ) );
+				// Náhľad ako pozadie: pluginy na lazy-load (napr. LiteSpeed) prepisujú <img> a bez ich skriptov ostane prázdny.
+				$ars_thumb = $w['target_id'] ? wp_get_attachment_image_url( $w['target_id'], 'medium_large' ) : '';
+				$ars_thumb = $ars_thumb ? $ars_thumb : ( $img ? $img['url'] : '' );
+				$ars_views = function_exists( 'ars_ar_work_found_count' ) ? ars_ar_work_found_count( $w['id'], 30 ) : 0;
+				?>
+				<div class="st-tile">
+					<a class="st-thumb" href="<?php echo esc_url( $ars_edit ); ?>"<?php if ( $ars_thumb ) : ?> style="background-image:url('<?php echo esc_url( $ars_thumb ); ?>')"<?php endif; ?>>
+						<span class="st-band">
+							<span><small>Stav</small><b class="st-status<?php echo $live ? ' is-live' : ''; ?>"><?php echo esc_html( $status ); ?></b></span>
+							<span class="st-band__r"><small>Zobrazenia / 30 dní</small><b><?php echo (int) $ars_views; ?></b></span>
+						</span>
+					</a>
+					<div class="st-tile__body">
+						<div class="st-tile__text">
+							<a href="<?php echo esc_url( $ars_edit ); ?>"><strong><?php echo esc_html( $w['title'] ? $w['title'] : 'Bez názvu' ); ?></strong></a>
+							<small><?php echo esc_html( get_the_date( 'j. n. Y · H:i', $w['id'] ) ); ?></small>
+						</div>
+						<?php if ( $ars_main && 'video' === $ars_main['type'] ) : ?>
+							<button type="button" class="st-ibtn" data-play="<?php echo esc_url( $ars_main['url'] ); ?>" title="Prehrať video" aria-label="Prehrať video"><svg class="st-ic" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+						<?php endif; ?>
+						<details class="st-menu">
+							<summary class="st-ibtn" title="Viac" aria-label="Viac"><svg class="st-ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></summary>
+							<div class="st-menu__list">
+								<a href="<?php echo esc_url( $ars_edit ); ?>">Upraviť</a>
+								<a href="<?php echo esc_url( ars_ar_page_url() ); ?>" target="_blank" rel="noopener">Otvoriť AR (/ar/)</a>
+								<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $w['id'] ), 'ars_ar_studio_delete_' . $w['id'] ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')">Zmazať</a>
+							</div>
+						</details>
+					</div>
+				</div>
 			<?php endforeach; ?>
 		</div>
 	<?php endif; ?>
@@ -108,5 +133,20 @@ if ( $can ) {
 	wp_print_media_templates();
 }
 ?>
+<script>
+document.addEventListener('click', function (e) {
+	var b = e.target.closest('[data-play]');
+	document.querySelectorAll('.st-menu[open]').forEach(function (m) { if (!m.contains(e.target)) m.removeAttribute('open'); });
+	if (!b) return;
+	var thumb = b.closest('.st-tile').querySelector('.st-thumb');
+	var v = thumb.querySelector('video');
+	document.querySelectorAll('.st-thumb video').forEach(function (o) { if (o !== v) { o.remove(); } });
+	if (v) { v.remove(); return; }
+	v = document.createElement('video');
+	v.src = b.dataset.play; v.playsInline = true; v.autoplay = true; v.loop = true; v.controls = false;
+	v.addEventListener('click', function (ev) { ev.preventDefault(); v.remove(); });
+	thumb.appendChild(v);
+});
+</script>
 </body>
 </html>
