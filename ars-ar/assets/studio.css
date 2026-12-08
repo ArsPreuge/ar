@@ -266,7 +266,7 @@ body.is-dragging .st-tile { opacity: .85; }
 /* Názov cez obrázok: fotka vypĺňa celú dlaždicu, rámik s názvom je priesvitný nad ňou */
 .st-tile { overflow: hidden; background: #e9e9e6; }
 .st-tile .st-thumb { border-radius: 14px; }
-.st-tile .st-tile__body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 0 0 14px 14px; }
+.st-tile .st-tile__body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); border-radius: 0 0 14px 14px; }
 .st-tile .st-thumb { aspect-ratio: auto; height: 0; padding-bottom: calc(75% + 64px); }
 .st-tile .st-live { display: none; }
 .st-tile .st-date { padding-left: 0; }
