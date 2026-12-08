@@ -424,3 +424,15 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .bx-delwork .bx-danger:hover { background: #c42b1c; border-color: #c42b1c; color: #fff; }
 /* Rámik názvu len okolo textu, nie až po Publikovať. */
 .bx-title { flex: 0 1 auto; margin-right: auto; field-sizing: content; min-width: 6ch; max-width: 60vw; }
+/* Zoznam vrstiev bez rámikov: riadky oddelené tenkou čiarou. */
+.bx-layers .bx-list { gap: 0; margin: 0; }
+.bx-layers .bx-item { border: 0; border-radius: 8px; background: transparent; padding: 10px 8px; position: relative; }
+.bx-layers .bx-item::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 1px; background: rgba(0,0,0,.08); }
+.bx-layers .bx-item--work { margin: 0; }
+.bx-layers .bx-item:hover { background: rgba(0,0,0,.035); }
+.bx-layers .bx-item.is-selected { background: rgba(0,0,0,.07); }
+.bx-layers .bx-item.is-selected::after, .bx-layers .bx-item:has(+ .is-selected)::after { opacity: 0; }
+.bx-layers .bx-add { margin-top: 0; }
+.bx-layers .bx-add .bx-btn--add { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; border: 0; border-radius: 8px; background: transparent; padding: 12px 8px; font-size: 14px; color: var(--mute); text-align: left; }
+.bx-layers .bx-add .bx-btn--add:hover { background: rgba(0,0,0,.035); color: var(--ink); }
+.bx-layers [data-list] .bx-item.is-dragging { background: #fff; }
