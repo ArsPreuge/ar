@@ -127,7 +127,7 @@ if ( $editing && ! $post ) {
 		<div class="st-head"><h1>Diela <span><?php echo count( $ars_shown ); ?></span></h1></div>
 	<?php else : ?>
 		<div class="st-head">
-			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <?php echo esc_html( $ars_cur->name ); ?> <span><?php echo count( $ars_shown ); ?></span></h1>
+			<h1 class="st-crumbs"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" data-drop="0">Diela</a> <span class="st-crumbs__sep">›</span> <span class="st-crumbs__cur"><?php echo esc_html( $ars_cur->name ); ?></span> <span><?php echo count( $ars_shown ); ?></span></h1>
 			<div class="st-head__actions">
 				<button type="button" class="st-link" data-folder-rename="<?php echo (int) $ars_fid; ?>" data-name="<?php echo esc_attr( $ars_cur->name ); ?>">Premenovať</button>
 				<button type="button" class="st-link st-link--danger" data-folder-delete="<?php echo (int) $ars_fid; ?>">Zmazať priečinok</button>
