@@ -50,7 +50,6 @@ if ( $editing && ! $post ) {
 				<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'nastavenia' ) ) ); ?>" class="<?php echo 'nastavenia' === $page ? 'is-active' : ''; ?>">Nastavenia</a>
 			<?php endif; ?>
 			<span class="st-sep"></span>
-			<span class="st-user"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
 			<a href="<?php echo esc_url( wp_logout_url( ars_ar_studio_url() ) ); ?>">Odhlásiť</a>
 		</nav>
 	<?php endif; ?>
