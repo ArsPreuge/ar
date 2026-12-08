@@ -72,7 +72,7 @@ add_action( 'admin_post_ars_ar_studio_save', function () {
 		$title = 'Dielo bez názvu';
 	}
 	if ( $post_id ) {
-		if ( get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'edit_post', $post_id ) || ! ars_ar_is_own_work( $post_id ) ) {
 			wp_die( 'Nemáš oprávnenie.' );
 		}
 		$result = wp_update_post( array( 'ID' => $post_id, 'post_title' => $title, 'post_status' => 'publish' ), true );
@@ -90,7 +90,7 @@ add_action( 'admin_post_ars_ar_studio_save', function () {
 add_action( 'admin_post_ars_ar_studio_delete', function () {
 	$post_id = isset( $_GET['dielo'] ) ? absint( $_GET['dielo'] ) : 0;
 	check_admin_referer( 'ars_ar_studio_delete_' . $post_id );
-	if ( ! $post_id || get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'delete_post', $post_id ) ) {
+	if ( ! $post_id || get_post_type( $post_id ) !== ARS_AR_CPT || ! current_user_can( 'delete_post', $post_id ) || ! ars_ar_is_own_work( $post_id ) ) {
 		wp_die( 'Nemáš oprávnenie.' );
 	}
 	wp_trash_post( $post_id );
@@ -108,16 +108,11 @@ function ars_ar_studio_works() {
 		'order'          => 'DESC',
 		'fields'         => 'ids',
 	) );
-	$ids = array_filter( $ids, function ( $id ) {
-		return current_user_can( 'edit_post', $id );
+	// Každý (aj správca) vidí v štúdiu len svoje diela.
+	$uid = get_current_user_id();
+	$ids = array_filter( $ids, function ( $id ) use ( $uid ) {
+		return (int) get_post_field( 'post_author', $id ) === $uid && current_user_can( 'edit_post', $id );
 	} );
-	// Správca si môže prefiltrovať diela jedného autora (?autor=ID).
-	$autor = absint( $_GET['autor'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
-	if ( $autor && current_user_can( 'edit_others_posts' ) ) {
-		$ids = array_filter( $ids, function ( $id ) use ( $autor ) {
-			return (int) get_post_field( 'post_author', $id ) === $autor;
-		} );
-	}
 	return array_map( 'ars_ar_get_work', array_values( $ids ) );
 }
 
@@ -174,7 +169,8 @@ function ars_ar_studio_handle_login() {
 	// phpcs:enable
 }
 
-/** Používatelia, ktorým môže správca priradiť dielo (každý, kto smie upravovať diela). */
-function ars_ar_studio_authors() {
-	return get_users( array( 'capability' => 'edit_posts', 'orderby' => 'display_name', 'fields' => array( 'ID', 'display_name' ) ) );
+
+/** Je dielo vlastné prihláseného používateľa? (štúdio pracuje len s vlastnými dielami) */
+function ars_ar_is_own_work( $post_id ) {
+	return $post_id && (int) get_post_field( 'post_author', $post_id ) === get_current_user_id();
 }

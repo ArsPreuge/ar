@@ -33,18 +33,20 @@ function ars_ar_folders() {
 }
 
 /**
- * Môže používateľ vidieť a meniť priečinok? Správca/editor všetky,
- * autor len svoje (ktoré založil) alebo tie, v ktorých má svoje dielo.
+ * Môže používateľ vidieť a meniť priečinok? Každý vidí len svoje priečinky
+ * (ktoré založil) alebo tie, v ktorých má svoje dielo.
  */
 function ars_ar_can_folder( $term_id ) {
-	if ( current_user_can( 'edit_others_posts' ) ) {
-		return true;
-	}
 	$uid = get_current_user_id();
 	if ( ! $uid ) {
 		return false;
 	}
-	if ( (int) get_term_meta( $term_id, '_ars_owner', true ) === $uid ) {
+	$owner = (int) get_term_meta( $term_id, '_ars_owner', true );
+	if ( $owner === $uid ) {
+		return true;
+	}
+	// Staršie priečinky bez vlastníka patria správcovi webu.
+	if ( ! $owner && current_user_can( 'manage_options' ) ) {
 		return true;
 	}
 	$own = get_posts( array(

@@ -119,16 +119,9 @@ function ars_ar_work_found_count( $work_id, $days ) {
 	) );
 }
 
-/**
- * Autor, ktorého diel sa štatistiky týkajú (0 = všetky).
- * Kto nesmie upravovať cudzie diela (AR autor, Autor), vidí vždy len svoje.
- * Správca si môže vybrať autora cez ?autor=ID.
- */
+/** Autor, ktorého diel sa štatistiky týkajú – každý (aj správca) vidí len svoje. */
 function ars_ar_stats_author() {
-	if ( ! current_user_can( 'edit_others_posts' ) ) {
-		return get_current_user_id();
-	}
-	return absint( $_GET['autor'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	return get_current_user_id();
 }
 
 function ars_ar_stats( $days, $author = null ) {
@@ -179,13 +172,13 @@ function ars_ar_stats( $days, $author = null ) {
 	), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	// Len existujúce diela – zmazané (aj v koši) sa v štatistikách diel nezobrazujú.
 	$works = array_values( array_filter( (array) $works, function ( $r ) {
-		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] ) && current_user_can( 'edit_post', (int) $r['work_id'] );
+		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] );
 	} ) );
 	// Doplniť aj diela bez rozpoznaní v tomto období (s nulami), aby bol zoznam úplný.
 	$seen = array_map( 'intval', wp_list_pluck( $works, 'work_id' ) );
 	$all  = get_posts( array_filter( array( 'post_type' => ARS_AR_CPT, 'author' => $author, 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) ) );
 	foreach ( $all as $id ) {
-		if ( ! in_array( (int) $id, $seen, true ) && current_user_can( 'edit_post', (int) $id ) ) {
+		if ( ! in_array( (int) $id, $seen, true ) ) {
 			$works[] = array( 'work_id' => $id, 'found' => 0, 'viewers' => 0, 'seconds' => 0, 'views' => 0, 'completed' => 0 );
 		}
 	}
@@ -270,7 +263,6 @@ function ars_ar_render_stats_page() {
 	}
 	$s    = ars_ar_stats( $days );
 	$t    = array_map( 'intval', (array) $s['totals'] );
-	$aut  = current_user_can( 'edit_others_posts' ) ? absint( $_GET['autor'] ?? 0 ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 	$base = ars_ar_manage_url( 'ars-ar-stats' );
 	$st   = empty( $GLOBALS['ars_ar_in_studio'] ) ? '' : '&studio=1';
 
@@ -284,18 +276,10 @@ function ars_ar_render_stats_page() {
 
 		<nav class="ars-ar-range">
 			<?php foreach ( $ranges as $d => $label ) : ?>
-				<a href="<?php echo esc_url( add_query_arg( array_filter( array( 'days' => $d, 'autor' => $aut ), 'strlen' ), $base ) ); ?>" class="<?php echo $d === $days ? 'is-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
+				<a href="<?php echo esc_url( add_query_arg( 'days', $d, $base ) ); ?>" class="<?php echo $d === $days ? 'is-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
 			<?php endforeach; ?>
 		</nav>
-			<?php if ( current_user_can( 'edit_others_posts' ) && function_exists( 'ars_ar_studio_authors' ) && count( ars_ar_studio_authors() ) > 1 ) : ?>
-			<select class="st-authorfilter" onchange="location.href=this.value" aria-label="Autor">
-				<option value="<?php echo esc_url( add_query_arg( 'days', $days, $base ) ); ?>">Všetci autori</option>
-				<?php foreach ( ars_ar_studio_authors() as $ars_u ) : ?>
-					<option value="<?php echo esc_url( add_query_arg( array( 'days' => $days, 'autor' => $ars_u->ID ), $base ) ); ?>" <?php selected( $aut, (int) $ars_u->ID ); ?>><?php echo esc_html( $ars_u->display_name ); ?></option>
-				<?php endforeach; ?>
-			</select>
-		<?php endif; ?>
-
+	
 		<div class="ars-ar-kpis">
 			<?php if ( ! $s['author'] ) : ?>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['visits'] ) ); ?></strong><span>návštev stránky</span></div>
@@ -367,7 +351,7 @@ function ars_ar_render_stats_page() {
 		</div>
 
 		<p class="ars-ar-actions">
-			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_export&days=' . $days . ( $aut ? '&autor=' . $aut : '' ) ), 'ars_ar_export' ) ); ?>">Stiahnuť CSV</a>
+			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_export&days=' . $days ), 'ars_ar_export' ) ); ?>">Stiahnuť CSV</a>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?>
 				<a class="button-link-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_reset' . $st ), 'ars_ar_reset' ) ); ?>" onclick="return confirm('Naozaj vymazať všetky štatistiky? Nedá sa to vrátiť.');">Vymazať štatistiky</a>
 			<?php endif; ?>
