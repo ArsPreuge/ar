@@ -398,8 +398,10 @@ function init(form) {
 		set(q('[data-l="sound"]'), l.sound);
 		set(q('[data-l="loop"]'), l.loop);
 		set(q('[data-l="fade"]'), l.fade);
-		set(q('[data-l="start"]'), l.start);
+		qa('[data-l="start"]').forEach((el) => set(el, l.start));
+		qa('[data-l="volume"]').forEach((el) => set(el, l.volume == null ? 100 : l.volume));
 		qa('[data-only="video"]').forEach((el) => { el.hidden = l.type !== 'video'; });
+		q('[data-vol]').hidden = l.type !== 'video' || !l.sound;
 		q('[data-act="toggle-visible"]').classList.toggle('is-off', !l.visible);
 		q('[data-act="toggle-lock"]').classList.toggle('is-on', l.locked);
 		setIcon(q('[data-act="toggle-visible"]'), l.visible ? 'eye' : 'eye-off');
@@ -520,12 +522,16 @@ function init(form) {
 				if (k === 'sound' && el.checked) layers.forEach((o) => { if (o !== l) o.sound = false; });
 			} else if (k === 'start') {
 				l.start = Math.max(0, round(parseFloat(el.value) || 0, 2));
+			} else if (k === 'volume') {
+				l.volume = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+				if (media[l.id] && media[l.id].el) media[l.id].el.volume = l.volume / 100;
 			} else {
 				l[k] = el.value;
 			}
 			renderList();
 			updateDuration();
 			save();
+			fillPanel();
 		});
 	});
 
@@ -866,7 +872,7 @@ function init(form) {
 			const m = media[l.id];
 			if (!m || !m.el) return;
 			m.el.loop = !!l.loop;
-			m.el.muted = !l.sound;
+			m.el.muted = !l.sound; m.el.volume = (l.volume == null ? 100 : l.volume) / 100;
 			m.el.pause();
 			const local = t - (l.start || 0);
 			m.el.currentTime = Math.max(0, local);
@@ -912,7 +918,7 @@ function init(form) {
 			if (m.el && clock.playing) {
 				const local = t - (l.start || 0);
 				const shouldPlay = local >= 0 && (l.loop || local < (m.el.duration || Infinity));
-				if (shouldPlay && m.el.paused) { m.el.muted = !l.sound; m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => {}); }); }
+				if (shouldPlay && m.el.paused) { m.el.muted = !l.sound; m.el.volume = (l.volume == null ? 100 : l.volume) / 100; m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => {}); }); }
 				if (!shouldPlay && !m.el.paused) m.el.pause();
 			}
 		});

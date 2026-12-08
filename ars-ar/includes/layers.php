@@ -56,6 +56,7 @@ function ars_ar_sanitize_layer( $in, $i ) {
 		'fade'    => ! isset( $in['fade'] ) || ! empty( $in['fade'] ),
 		'sound'   => 'video' === $type && ! empty( $in['sound'] ),
 		'loop'    => ! empty( $in['loop'] ),
+		'volume'  => isset( $in['volume'] ) && is_numeric( $in['volume'] ) ? max( 0, min( 100, (int) round( $in['volume'] ) ) ) : 100,
 		'start'   => round( max( 0, min( 600, $start ) ), 2 ),
 	);
 }

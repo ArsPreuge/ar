@@ -56,6 +56,7 @@ function ars_ar_viewer_config() {
 			'title'    => $w['title'],
 			'video'    => ( $ars_main = current( array_filter( $layers, function ( $l ) { return $l['main']; } ) ) ) ? $ars_main['url'] : '',
 			'loop'     => $ars_main ? $ars_main['loop'] : false,
+			'volume'   => $ars_main && isset( $ars_main['volume'] ) ? (int) $ars_main['volume'] : 100,
 			'layers'   => $layers,
 			'aspect'   => $img && $img['width'] ? $img['height'] / $img['width'] : 1,
 			'link'     => $w['link'],

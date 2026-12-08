@@ -81,6 +81,33 @@ texture.magFilter = THREE.LinearFilter;
 texture.generateMipmaps = false;
 
 let soundOn = !!cfg.sound;
+
+// Hlasitosť hlavného videa. iPhone ignoruje video.volume, preto pri hlasitosti pod 100 %
+// ide zvuk cez Web Audio (GainNode). Pri 100 % ostáva obyčajné prehrávanie.
+let audioCtx = null;
+let gainNode = null;
+function unlockAudio() {
+	try {
+		if (!audioCtx) {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (!AC) return;
+			audioCtx = new AC();
+		}
+		if (audioCtx.state === 'suspended') audioCtx.resume();
+	} catch (e) { /* bez Web Audio */ }
+}
+function setVolume(work) {
+	const v = work && work.volume != null ? Math.max(0, Math.min(100, +work.volume)) / 100 : 1;
+	if (v < 1 && audioCtx && !gainNode) {
+		try {
+			const src = audioCtx.createMediaElementSource(video);
+			gainNode = audioCtx.createGain();
+			src.connect(gainNode).connect(audioCtx.destination);
+		} catch (e) { gainNode = null; }
+	}
+	if (gainNode) gainNode.gain.value = v;
+	else try { video.volume = v; } catch (e) { /* iOS */ }
+}
 let current = null;       // index aktuálneho diela
 let watchStart = 0;
 let watched = 0;
@@ -100,6 +127,7 @@ function unlockVideo() {
 	video.src = first.video;
 	video.dataset.index = String(cfg.works.indexOf(first));
 	video.muted = !soundOn;
+	unlockAudio();
 	const p = video.play();
 	if (p && p.then) p.then(() => { if (current === null) video.pause(); }).catch(() => { soundOn = false; video.muted = true; updateSoundButton(); });
 }
@@ -133,6 +161,7 @@ function playWork(index, delayed = false) {
 		completed = false;
 	}
 	video.loop = !!work.loop;
+	setVolume(work);
 	video.muted = !soundOn;
 	const p = video.play();
 	if (p && p.catch) {
@@ -1355,6 +1384,7 @@ document.addEventListener('click', (e) => {
 	if (action === 'reload') location.reload();
 	if (action === 'sound') {
 		soundOn = !soundOn;
+		if (soundOn) unlockAudio();
 		video.muted = !soundOn;
 		updateSoundButton();
 		if (current !== null && video.paused) video.play().catch(() => {});

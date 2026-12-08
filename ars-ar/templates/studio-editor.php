@@ -115,20 +115,25 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 				</details>
 
 				<details open>
-					<summary>Úpravy</summary>
-					<button type="button" class="bx-btn" data-act="fit">Prispôsobiť a orezať na dielo</button>
-					<label>Pomer strán<select data-f="fit"><option value="target">podľa diela (roztiahnuť)</option><option value="media">podľa súboru</option></select></label>
-					<div class="bx-row2"><label>Orez vľavo %<input type="number" min="0" max="95" step="any" data-crop="0"></label><label>vpravo %<input type="number" min="0" max="95" step="any" data-crop="2"></label></div>
-					<div class="bx-row2"><label>Orez hore %<input type="number" min="0" max="95" step="any" data-crop="1"></label><label>dole %<input type="number" min="0" max="95" step="any" data-crop="3"></label></div>
-					<button type="button" class="bx-btn bx-btn--ghost" data-act="reset-crop">Zrušiť orez</button>
+					<summary>Orez</summary>
+					<div class="bx-sl"><span>Vľavo</span><input type="range" min="0" max="95" step="0.5" data-crop="0"><input type="number" step="any" min="0" max="95" data-crop="0"><i>%</i></div>
+					<div class="bx-sl"><span>Vpravo</span><input type="range" min="0" max="95" step="0.5" data-crop="2"><input type="number" step="any" min="0" max="95" data-crop="2"><i>%</i></div>
+					<div class="bx-sl"><span>Hore</span><input type="range" min="0" max="95" step="0.5" data-crop="1"><input type="number" step="any" min="0" max="95" data-crop="1"><i>%</i></div>
+					<div class="bx-sl"><span>Dole</span><input type="range" min="0" max="95" step="0.5" data-crop="3"><input type="number" step="any" min="0" max="95" data-crop="3"><i>%</i></div>
+					<div class="bx-row2 bx-row2--btns">
+						<button type="button" class="bx-btn bx-btn--ghost bx-btn--small" data-act="fit" title="Roztiahne vrstvu na celé dielo a oreže, čo prečnieva">Na celé dielo</button>
+						<button type="button" class="bx-btn bx-btn--ghost bx-btn--small" data-act="reset-crop">Zrušiť orez</button>
+					</div>
+					<select data-f="fit" hidden><option value="target">target</option><option value="media">media</option></select>
 				</details>
 
 				<details open>
 					<summary>Prehrávanie</summary>
-					<label class="bx-check" data-only="video"><input type="checkbox" data-l="sound"> Zvuk z tejto vrstvy</label>
-					<label class="bx-check" data-only="video"><input type="checkbox" data-l="loop"> Prehrávať dokola</label>
-					<label class="bx-check"><input type="checkbox" data-l="fade"> Plynulý nábeh (fade in)</label>
-					<label>Začiatok po rozpoznaní (s)<input type="number" min="0" step="any" data-l="start"></label>
+					<label class="bx-check" data-only="video"><input type="checkbox" data-l="sound"> Zvuk</label>
+					<div class="bx-sl" data-only="video" data-vol><span>Hlasitosť</span><input type="range" min="0" max="100" step="1" data-l="volume"><input type="number" step="1" min="0" max="100" data-l="volume"><i>%</i></div>
+					<label class="bx-check" data-only="video"><input type="checkbox" data-l="loop"> Dokola</label>
+					<label class="bx-check"><input type="checkbox" data-l="fade"> Plynulý nábeh</label>
+					<div class="bx-sl"><span>Začiatok</span><input type="range" min="0" max="30" step="0.5" data-l="start"><input type="number" step="any" min="0" data-l="start"><i>s</i></div>
 				</details>
 			</div>
 		</aside>

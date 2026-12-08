@@ -362,3 +362,5 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-side .bx-lname:focus { outline: none; border-bottom-color: var(--ink); color: var(--ink); text-transform: none; letter-spacing: 0; }
 [data-list] .bx-item[data-id] { touch-action: none; cursor: grab; user-select: none; }
 [data-list] .bx-item.is-dragging { cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,.18); position: relative; z-index: 2; opacity: .95; }
+.bx-row2--btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bx-row2--btns .bx-btn { margin: 0; }
