@@ -307,10 +307,7 @@ class OneEuro {
 
 let trackUpdates = 0;
 
-const ENGINE = (() => {
-	const e = new URLSearchParams(location.search).get('engine');
-	return e === '8thwall' || e === 'tracear' ? e : 'mindar';
-})();
+const ENGINE = ['8thwall', 'mindar', 'tracear'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {

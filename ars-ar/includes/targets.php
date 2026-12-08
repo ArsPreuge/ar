@@ -52,23 +52,13 @@ function ars_ar_needs_compile() {
 
 add_action( 'admin_menu', function () {
 	$parent = 'edit.php?post_type=' . ARS_AR_CPT;
-	add_submenu_page( $parent, 'Rozpoznávanie', 'Rozpoznávanie', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
+	add_submenu_page( $parent, 'Rozpoznávanie (MindAR)', 'Rozpoznávanie (MindAR)', 'edit_posts', 'ars-ar-targets', 'ars_ar_render_targets_page' );
 	add_submenu_page( $parent, 'Štatistiky', 'Štatistiky', 'edit_posts', 'ars-ar-stats', 'ars_ar_render_stats_page' );
 	add_submenu_page( $parent, 'Nastavenia a QR kód', 'Nastavenia a QR', 'manage_options', 'ars-ar-settings', 'ars_ar_render_settings_page' );
 } );
 
-add_action( 'admin_notices', function () {
-	$screen = get_current_screen();
-	if ( ! $screen || ARS_AR_CPT !== $screen->post_type || 'ars_ar_work_page_ars-ar-targets' === $screen->id ) {
-		return;
-	}
-	if ( ! ars_ar_needs_compile() ) {
-		return;
-	}
-	$url = admin_url( 'edit.php?post_type=' . ARS_AR_CPT . '&page=ars-ar-targets&autostart=1' );
-	echo '<div class="notice notice-warning"><p><strong>Diela sa zmenili.</strong> Aby ich kamera rozpoznala, aktualizuj rozpoznávanie. '
-		. '<a class="button button-primary" href="' . esc_url( $url ) . '">Aktualizovať teraz</a></p></div>';
-} );
+// Upozornenie „Aktualizovať rozpoznávanie“ už nie je potrebné: predvolený 8th Wall nič nekompiluje,
+// súbor rozpoznávania slúži len záložnému MindAR (?engine=mindar).
 
 add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	if ( 'ars_ar_work_page_ars-ar-targets' !== $hook ) {

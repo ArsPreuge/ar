@@ -34,7 +34,7 @@ $vendor = ARS_AR_URL . 'assets/vendor/';
 		<div class="intro__mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 		<h1><?php echo esc_html( $s['title'] ); ?></h1>
 		<p><?php echo nl2br( esc_html( $s['intro'] ) ); ?></p>
-		<?php if ( ! $config['targets'] ) : ?>
+		<?php if ( ! $config['ready'] ) : ?>
 			<p class="intro__note">Galéria sa práve pripravuje. Skús to o chvíľu znova.</p>
 		<?php else : ?>
 			<button type="button" class="btn" data-action="start"><?php echo esc_html( $s['button'] ); ?></button>

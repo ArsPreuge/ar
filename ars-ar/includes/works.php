@@ -229,7 +229,6 @@ add_action( 'manage_' . ARS_AR_CPT . '_posts_custom_column', function ( $col, $p
 		echo $img ? '<img src="' . esc_url( $img[0] ) . '" class="ars-ar-thumb" alt="">' : '<span class="ars-ar-thumb ars-ar-thumb--empty"></span>';
 	}
 	if ( 'ars_status' === $col ) {
-		$compiled = in_array( (int) $post_id, ars_ar_compiled_ids(), true );
 		$problems = array();
 		if ( ! $w['target_id'] ) {
 			$problems[] = 'chýba fotka';
@@ -241,11 +240,9 @@ add_action( 'manage_' . ARS_AR_CPT . '_posts_custom_column', function ( $col, $p
 			echo '<span class="ars-ar-badge">vypnuté</span>';
 		} elseif ( $problems ) {
 			echo '<span class="ars-ar-badge ars-ar-badge--warn">' . esc_html( implode( ', ', $problems ) ) . '</span>';
-		} elseif ( $compiled ) {
+		} else { // 8th Wall: dielo je naživo hneď po uložení
 			echo '<span class="ars-ar-badge ars-ar-badge--ok">naživo</span> ';
 			echo ars_ar_quality_badge( get_post_meta( $post_id, '_ars_quality', true ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-		} else {
-			echo '<span class="ars-ar-badge ars-ar-badge--warn">čaká na aktualizáciu rozpoznávania</span>';
 		}
 	}
 	if ( 'ars_found' === $col ) {

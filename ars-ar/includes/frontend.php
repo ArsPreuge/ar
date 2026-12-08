@@ -25,9 +25,18 @@ add_action( 'template_redirect', function () {
 } );
 
 /** Konfigurácia pre prehrávač: poradie diel musí sedieť s poradím v súbore rozpoznávania. */
+/** Engine prehrávača: 8th Wall (predvolený), MindAR alebo TraceAR cez ?engine=. */
+function ars_ar_engine() {
+	$e = isset( $_GET['engine'] ) ? sanitize_key( wp_unslash( $_GET['engine'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	return in_array( $e, array( 'mindar', 'tracear' ), true ) ? $e : '8thwall';
+}
+
 function ars_ar_viewer_config() {
-	$works = array();
-	foreach ( ars_ar_compiled_ids() as $index => $id ) {
+	$works  = array();
+	$engine = ars_ar_engine();
+	// MindAR potrebuje poradie zo skompilovaného súboru, ostatné enginy berú všetky aktívne diela.
+	$ids = 'mindar' === $engine ? ars_ar_compiled_ids() : wp_list_pluck( ars_ar_active_works(), 'id' );
+	foreach ( $ids as $index => $id ) {
 		$works[] = null;
 		if ( get_post_status( $id ) !== 'publish' ) {
 			continue;
@@ -52,6 +61,8 @@ function ars_ar_viewer_config() {
 	}
 	$s = ars_ar_settings();
 	return array(
+		'engine'  => $engine,
+		'ready'   => 'mindar' === $engine ? (bool) ars_ar_targets_url() : (bool) array_filter( $works ),
 		'targets' => ars_ar_targets_url(),
 		'xr8'     => ARS_AR_URL . 'assets/vendor/8thwall/xr.js',
 		'works'   => $works,
