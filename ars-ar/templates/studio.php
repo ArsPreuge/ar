@@ -38,8 +38,8 @@ if ( $editing && ! $post ) {
 <?php wp_print_styles(); // len to, čo zaradil plugin a wp_enqueue_media (téma sa tu nenačítava) ?>
 <style>:root{--accent:<?php echo esc_html( $s['accent'] ); ?>}</style>
 </head>
-<body class="ars-studio wp-core-ui<?php echo $editing ? ' is-editor' : ''; ?>">
-<?php if ( ! $editing ) : ?>
+<body class="ars-studio wp-core-ui<?php echo $editing ? ' is-editor' : ''; ?><?php echo is_user_logged_in() ? '' : ' is-login'; ?>">
+<?php if ( ! $editing && is_user_logged_in() ) : ?>
 <header class="st-top">
 	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-logo" role="img" aria-label="Ars Preuge" style="background-image:url('<?php echo esc_url( ARS_AR_URL . 'assets/logo.png' ); ?>')"></span>AR <small>štúdio</small></a>
 	<?php if ( is_user_logged_in() ) : ?>
@@ -58,15 +58,45 @@ if ( $editing && ! $post ) {
 
 <main class="<?php echo $editing ? 'st-editor' : 'st-main'; ?>">
 <?php if ( ! is_user_logged_in() ) : ?>
+	<?php
+	// phpcs:disable WordPress.Security.NonceVerification
+	$ars_lost  = isset( $_GET['heslo'] );
+	$ars_err   = $GLOBALS['ars_ar_login_error'] ?? '';
+	$ars_info  = $GLOBALS['ars_ar_login_info'] ?? '';
+	$ars_login = isset( $_POST['log'] ) ? sanitize_user( wp_unslash( $_POST['log'] ) ) : '';
+	// phpcs:enable
+	?>
 	<div class="st-login">
-		<h1>Prihlásenie</h1>
-		<p>Prihlás sa účtom z webu, ktorým upravuješ obsah.</p>
-		<?php wp_login_form( array( 'redirect' => ars_ar_studio_url(), 'label_username' => 'Meno alebo e-mail', 'label_password' => 'Heslo', 'label_remember' => 'Zapamätať si ma', 'label_log_in' => 'Prihlásiť sa' ) ); ?>
-		<p><a href="<?php echo esc_url( wp_lostpassword_url( ars_ar_studio_url() ) ); ?>">Zabudnuté heslo</a></p>
+		<span class="st-login__logo" role="img" aria-label="Ars Preuge" style="background-image:url('<?php echo esc_url( ARS_AR_URL . 'assets/logo.png' ); ?>')"></span>
+		<h1>AR štúdio</h1>
+		<?php if ( $ars_lost ) : ?>
+			<p class="st-login__sub">Zadaj meno alebo e-mail a pošleme ti odkaz na nové heslo.</p>
+			<?php if ( $ars_info ) : ?><div class="st-login__msg is-ok"><?php echo esc_html( $ars_info ); ?></div><?php endif; ?>
+			<form method="post" action="<?php echo esc_url( add_query_arg( 'heslo', '1', ars_ar_studio_url() ) ); ?>">
+				<input type="hidden" name="ars_ar_auth" value="lost">
+				<label for="ars-u">Meno alebo e-mail</label>
+				<input id="ars-u" type="text" name="user_login" autocomplete="username" required autofocus>
+				<button type="submit">Poslať odkaz</button>
+			</form>
+			<p class="st-login__alt"><a href="<?php echo esc_url( ars_ar_studio_url() ); ?>">Späť na prihlásenie</a></p>
+		<?php else : ?>
+			<p class="st-login__sub">Prihlás sa do správy AR diel.</p>
+			<?php if ( $ars_err ) : ?><div class="st-login__msg is-err"><?php echo esc_html( $ars_err ); ?></div><?php endif; ?>
+			<form method="post" action="<?php echo esc_url( ars_ar_studio_url() ); ?>">
+				<input type="hidden" name="ars_ar_auth" value="login">
+				<label for="ars-u">Meno alebo e-mail</label>
+				<input id="ars-u" type="text" name="log" value="<?php echo esc_attr( $ars_login ); ?>" autocomplete="username" required <?php echo $ars_login ? '' : 'autofocus'; ?>>
+				<label for="ars-p">Heslo</label>
+				<input id="ars-p" type="password" name="pwd" autocomplete="current-password" required <?php echo $ars_login ? 'autofocus' : ''; ?>>
+				<label class="st-login__rem"><input type="checkbox" name="rememberme" value="1"> Zapamätať si ma</label>
+				<button type="submit">Prihlásiť sa</button>
+			</form>
+			<p class="st-login__alt"><a href="<?php echo esc_url( add_query_arg( 'heslo', '1', ars_ar_studio_url() ) ); ?>">Zabudnuté heslo?</a></p>
+		<?php endif; ?>
 	</div>
 
 <?php elseif ( ! $can ) : ?>
-	<div class="st-login"><h1>Nemáš prístup</h1><p>Tvoj účet nemôže upravovať diela. Požiadaj správcu webu o rolu Autor alebo Editor.</p></div>
+	<div class="st-login"><h1>Nemáš prístup</h1><p>Tvoj účet nemôže upravovať diela. Požiadaj správcu webu o rolu AR autor.</p><p class="st-login__alt"><a href="<?php echo esc_url( wp_logout_url( ars_ar_studio_url() ) ); ?>">Odhlásiť</a></p></div>
 
 <?php elseif ( $editing ) : ?>
 	<?php // phpcs:disable WordPress.Security.NonceVerification ?>

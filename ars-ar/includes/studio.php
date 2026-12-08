@@ -39,6 +39,7 @@ add_action( 'template_redirect', function () {
 	}
 	header( 'X-LiteSpeed-Cache-Control: no-cache' );
 	do_action( 'litespeed_control_set_nocache', 'ars-ar studio' );
+	ars_ar_studio_handle_login();
 	status_header( 200 );
 	$can = is_user_logged_in() && current_user_can( 'edit_posts' );
 	if ( $can ) {
@@ -119,3 +120,49 @@ add_action( 'admin_bar_menu', function ( $bar ) {
 		$bar->add_node( array( 'id' => 'ars-ar-studio', 'title' => 'AR štúdio', 'href' => ars_ar_studio_url() ) );
 	}
 }, 80 );
+
+
+/**
+ * Vlastné prihlásenie a zabudnuté heslo priamo na /ar/studio/ (bez wp-login.php).
+ * Chyby sa ukážu v okne štúdia.
+ */
+function ars_ar_studio_handle_login() {
+	$GLOBALS['ars_ar_login_error'] = '';
+	$GLOBALS['ars_ar_login_info']  = '';
+	if ( is_user_logged_in() || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		return;
+	}
+	// phpcs:disable WordPress.Security.NonceVerification
+	$action = isset( $_POST['ars_ar_auth'] ) ? sanitize_key( wp_unslash( $_POST['ars_ar_auth'] ) ) : '';
+	if ( 'login' === $action ) {
+		$login = sanitize_user( wp_unslash( $_POST['log'] ?? '' ) );
+		$pass  = (string) wp_unslash( $_POST['pwd'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( '' === $login || '' === $pass ) {
+			$GLOBALS['ars_ar_login_error'] = 'Vyplň meno aj heslo.';
+			return;
+		}
+		$user = wp_signon(
+			array(
+				'user_login'    => $login,
+				'user_password' => $pass,
+				'remember'      => ! empty( $_POST['rememberme'] ),
+			),
+			is_ssl()
+		);
+		if ( is_wp_error( $user ) ) {
+			$GLOBALS['ars_ar_login_error'] = 'Nesprávne meno alebo heslo.';
+			return;
+		}
+		wp_safe_redirect( ars_ar_studio_url() );
+		exit;
+	}
+	if ( 'lost' === $action ) {
+		$login = sanitize_text_field( wp_unslash( $_POST['user_login'] ?? '' ) );
+		if ( '' !== $login && function_exists( 'retrieve_password' ) ) {
+			retrieve_password( $login );
+		}
+		// Rovnaká odpoveď vždy, aby sa nedalo zisťovať, ktoré účty existujú.
+		$GLOBALS['ars_ar_login_info'] = 'Ak taký účet existuje, poslali sme naň e-mail s odkazom na nové heslo.';
+	}
+	// phpcs:enable
+}

@@ -71,12 +71,6 @@ body.ars-studio { background: var(--bg); color: var(--ink); font: 15px/1.5 -appl
 .st-form .description { color: var(--mute); font-size: 13px; }
 .st-form hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 
-.st-login { max-width: 380px; margin: 8vh auto; background: var(--card); padding: 30px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.08); }
-.st-login h1 { margin-top: 0; }
-.st-login label { display: block; font-weight: 600; margin-bottom: 4px; }
-.st-login input[type="text"], .st-login input[type="password"] { width: 100%; padding: 10px 12px; border: 1px solid #c9c9c4; border-radius: 10px; font-size: 16px; }
-.st-login .login-remember label { font-weight: 400; }
-.st-login input[type="submit"] { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
 
 @media (max-width: 700px) {
 	.st-top { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
@@ -439,3 +433,22 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .bx-layers .bx-item__name { font-weight: 400; }
 .bx-layers .bx-item { padding: 14px 8px; } .bx-layers .bx-add .bx-btn--add { padding: 15px 8px; }
 .bx-layers .bx-item.is-selected .bx-item__name { font-weight: 650; }
+
+/* Samostatné prihlásenie do štúdia */
+body.is-login .st-main { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+.st-login { width: 100%; max-width: 360px; margin: 0 auto; background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); padding: 36px 32px 28px; border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.08); border: 1px solid rgba(255,255,255,.9); text-align: center; box-sizing: border-box; }
+.st-login__logo { display: block; width: 52px; height: 52px; margin: 0 auto 14px; background: center/contain no-repeat; }
+.st-login h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.st-login__sub { margin: 0 0 22px; color: #6b6b66; font-size: 14px; }
+.st-login form { text-align: left; }
+.st-login label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+.st-login input[type="text"], .st-login input[type="password"] { display: block; width: 100%; box-sizing: border-box; padding: 11px 13px; margin: 0 0 14px; border: 1px solid #d6d6d1; border-radius: 10px; font-size: 16px; background: #fff; }
+.st-login input[type="text"]:focus, .st-login input[type="password"]:focus { outline: none; border-color: #111; box-shadow: 0 0 0 3px rgba(0,0,0,.06); }
+.st-login .st-login__rem { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 14px; margin: 2px 0 18px; }
+.st-login button[type="submit"] { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: #111; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.st-login button[type="submit"]:hover { background: #333; }
+.st-login__alt { margin: 18px 0 0; font-size: 14px; }
+.st-login__alt a { color: #6b6b66; }
+.st-login__msg { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 14px; text-align: left; }
+.st-login__msg.is-err { background: #fdecea; color: #a12a1b; }
+.st-login__msg.is-ok { background: #eaf6ee; color: #1d6b3a; }
