@@ -101,8 +101,8 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<div class="bx-sl"><span>Sklon Y</span><input type="range" min="-90" max="90" step="1" data-f="ry"><input type="number" step="any" data-f="ry"><i>°</i></div>
 					<div class="bx-lockgrp">
 						<div>
-							<div class="bx-sl"><span>Šírka</span><input type="range" min="1" max="300" step="1" data-f="sx"><input type="number" step="any" min="1" data-f="sx"><i>%</i></div>
-							<div class="bx-sl"><span>Výška</span><input type="range" min="1" max="300" step="1" data-f="sy"><input type="number" step="any" min="1" data-f="sy"><i>%</i></div>
+							<div class="bx-sl"><span>Šírka</span><input type="range" min="1" max="300" step="1" data-f="sx"><input type="number" step="any" min="1" data-f="sx"></div>
+							<div class="bx-sl"><span>Výška</span><input type="range" min="1" max="300" step="1" data-f="sy"><input type="number" step="any" min="1" data-f="sy"></div>
 						</div>
 						<label class="bx-link" title="Zachovať pomer strán"><input type="checkbox" data-lock checked hidden><span class="is-on"><i data-ic="link"></i></span><span class="is-off"><i data-ic="link-off"></i></span></label>
 					</div>
