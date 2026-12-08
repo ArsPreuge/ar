@@ -326,16 +326,12 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-btn--small { margin: 8px 0 4px; font-size: 13px; padding: 6px 10px; }
 .bx-sl--wide { grid-template-columns: 62px 1fr 28px 10px; margin-bottom: 10px; }
 .bx-sl output { text-align: right; color: var(--ink); }
-.bx-lockgrp { display: grid; grid-template-columns: 1fr 42px; align-items: center; gap: 2px; }
-.bx-link { position: relative; display: flex !important; align-items: center; justify-content: center; width: 26px; height: 52px; margin: 0 !important; cursor: pointer; color: var(--ink) !important; }
-.bx-link::before, .bx-link::after { content: ''; position: absolute; right: 50%; width: 6px; border-right: 1px solid #c9c9c3; }
-.bx-link::before { top: 4px; height: 12px; border-top: 1px solid #c9c9c3; }
-.bx-link::after { bottom: 4px; height: 12px; border-bottom: 1px solid #c9c9c3; }
-.bx-link .bx-ic { width: 17px; height: 17px; }
+.bx-lockgrp { display: grid; grid-template-columns: 1fr 16px; align-items: center; gap: 6px; }
+.bx-link { position: relative; display: flex !important; align-items: center; justify-content: flex-end; width: 16px; height: 52px; margin: 0 !important; cursor: pointer; color: var(--ink) !important; }
+.bx-link .bx-ic { width: 14px; height: 14px; }
 .bx-link input:checked ~ .is-off, .bx-link input:not(:checked) ~ .is-on { display: none; }
 .bx-link input:not(:checked) ~ .is-off { color: var(--mute); }
 .bx-link span { display: flex; }
-details:has(.bx-lockgrp) > .bx-sl { margin-right: 28px; }
 /* Užšie modré posuvníky: dráha 4 px s modrou výplňou, modrý bod. */
 .bx-side input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; background: transparent; cursor: pointer; --p: 50%; --acc: #3478f6; }
 .bx-side input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--acc) var(--p), #dcdcd7 var(--p)); }
@@ -346,3 +342,4 @@ details:has(.bx-lockgrp) > .bx-sl { margin-right: 28px; }
 .bx-side input[type=range]:focus { outline: none; }
 .bx-side input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(52,120,246,.25); }
 .bx-lockgrp .bx-sl { grid-template-columns: 62px 1fr 38px; }
+.bx-lockgrp .bx-link .bx-ic { width: 15px; height: 15px; }
