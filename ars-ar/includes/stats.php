@@ -119,21 +119,53 @@ function ars_ar_work_found_count( $work_id, $days ) {
 	) );
 }
 
-function ars_ar_stats( $days ) {
-	global $wpdb;
-	$t     = ars_ar_table();
-	$since = ars_ar_since_sql( $days );
+/**
+ * Autor, ktorého diel sa štatistiky týkajú (0 = všetky).
+ * Kto nesmie upravovať cudzie diela (AR autor, Autor), vidí vždy len svoje.
+ * Správca si môže vybrať autora cez ?autor=ID.
+ */
+function ars_ar_stats_author() {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		return get_current_user_id();
+	}
+	return absint( $_GET['autor'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+}
 
-	$totals = $wpdb->get_row( $wpdb->prepare(
-		"SELECT
-			COUNT(DISTINCT CASE WHEN event = 'visit' THEN session END) AS visits,
-			COUNT(DISTINCT CASE WHEN event = 'start' THEN session END) AS starts,
-			COUNT(DISTINCT CASE WHEN event = 'found' THEN session END) AS viewers,
-			SUM(event = 'found') AS found,
-			SUM(CASE WHEN event = 'view' THEN seconds ELSE 0 END) AS seconds,
-			SUM(event = 'view' AND completed = 1) AS completed
-		FROM {$t} WHERE created_at >= %s", $since
-	), ARRAY_A );
+function ars_ar_stats( $days, $author = null ) {
+	global $wpdb;
+	$t      = ars_ar_table();
+	$since  = ars_ar_since_sql( $days );
+	$author = null === $author ? ars_ar_stats_author() : (int) $author;
+
+	$own_ids = null;
+	$scope   = '';
+	if ( $author ) {
+		$own_ids = array_map( 'intval', get_posts( array( 'post_type' => ARS_AR_CPT, 'author' => $author, 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'numberposts' => -1, 'fields' => 'ids' ) ) );
+		$scope   = ' AND work_id IN (' . ( $own_ids ? implode( ',', $own_ids ) : '0' ) . ')';
+	}
+
+	if ( $author ) {
+		// Návštevy galérie nepatria žiadnemu dielu – autor vidí len divákov svojich diel.
+		$totals = $wpdb->get_row( $wpdb->prepare(
+			"SELECT 0 AS visits, 0 AS starts,
+				COUNT(DISTINCT CASE WHEN event = 'found' THEN session END) AS viewers,
+				SUM(event = 'found') AS found,
+				SUM(CASE WHEN event = 'view' THEN seconds ELSE 0 END) AS seconds,
+				SUM(event = 'view' AND completed = 1) AS completed
+			FROM {$t} WHERE created_at >= %s{$scope}", $since
+		), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	} else {
+		$totals = $wpdb->get_row( $wpdb->prepare(
+			"SELECT
+				COUNT(DISTINCT CASE WHEN event = 'visit' THEN session END) AS visits,
+				COUNT(DISTINCT CASE WHEN event = 'start' THEN session END) AS starts,
+				COUNT(DISTINCT CASE WHEN event = 'found' THEN session END) AS viewers,
+				SUM(event = 'found') AS found,
+				SUM(CASE WHEN event = 'view' THEN seconds ELSE 0 END) AS seconds,
+				SUM(event = 'view' AND completed = 1) AS completed
+			FROM {$t} WHERE created_at >= %s", $since
+		), ARRAY_A );
+	}
 
 	$works = $wpdb->get_results( $wpdb->prepare(
 		"SELECT work_id,
@@ -142,40 +174,53 @@ function ars_ar_stats( $days ) {
 			SUM(CASE WHEN event = 'view' THEN seconds ELSE 0 END) AS seconds,
 			SUM(event = 'view') AS views,
 			SUM(event = 'view' AND completed = 1) AS completed
-		FROM {$t} WHERE created_at >= %s AND work_id > 0
+		FROM {$t} WHERE created_at >= %s AND work_id > 0{$scope}
 		GROUP BY work_id ORDER BY found DESC", $since
-	), ARRAY_A );
+	), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	// Len existujúce diela – zmazané (aj v koši) sa v štatistikách diel nezobrazujú.
 	$works = array_values( array_filter( (array) $works, function ( $r ) {
 		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] ) && current_user_can( 'edit_post', (int) $r['work_id'] );
 	} ) );
 	// Doplniť aj diela bez rozpoznaní v tomto období (s nulami), aby bol zoznam úplný.
 	$seen = array_map( 'intval', wp_list_pluck( $works, 'work_id' ) );
-	foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) ) as $id ) {
+	$all  = get_posts( array_filter( array( 'post_type' => ARS_AR_CPT, 'author' => $author, 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) ) );
+	foreach ( $all as $id ) {
 		if ( ! in_array( (int) $id, $seen, true ) && current_user_can( 'edit_post', (int) $id ) ) {
 			$works[] = array( 'work_id' => $id, 'found' => 0, 'viewers' => 0, 'seconds' => 0, 'views' => 0, 'completed' => 0 );
 		}
 	}
 
 	$tz_offset = (int) round( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
-	$daily     = $wpdb->get_results( $wpdb->prepare(
-		"SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS d,
-			COUNT(DISTINCT CASE WHEN event = 'visit' THEN session END) AS visits,
-			SUM(event = 'found') AS found
-		FROM {$t} WHERE created_at >= %s GROUP BY d ORDER BY d", $tz_offset, $since
-	), ARRAY_A );
+	if ( $author ) {
+		$daily = $wpdb->get_results( $wpdb->prepare(
+			"SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS d,
+				COUNT(DISTINCT CASE WHEN event = 'found' THEN session END) AS visits,
+				SUM(event = 'found') AS found
+			FROM {$t} WHERE created_at >= %s{$scope} GROUP BY d ORDER BY d", $tz_offset, $since
+		), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$devices = $wpdb->get_results( $wpdb->prepare(
+			"SELECT os, COUNT(DISTINCT session) AS n FROM {$t}
+			WHERE created_at >= %s AND event = 'found'{$scope} GROUP BY os ORDER BY n DESC", $since
+		), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	} else {
+		$daily = $wpdb->get_results( $wpdb->prepare(
+			"SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS d,
+				COUNT(DISTINCT CASE WHEN event = 'visit' THEN session END) AS visits,
+				SUM(event = 'found') AS found
+			FROM {$t} WHERE created_at >= %s GROUP BY d ORDER BY d", $tz_offset, $since
+		), ARRAY_A );
+		$devices = $wpdb->get_results( $wpdb->prepare(
+			"SELECT os, COUNT(DISTINCT session) AS n FROM {$t}
+			WHERE created_at >= %s AND event = 'visit' GROUP BY os ORDER BY n DESC", $since
+		), ARRAY_A );
+	}
 
 	$hours = $wpdb->get_results( $wpdb->prepare(
 		"SELECT HOUR(DATE_ADD(created_at, INTERVAL %d SECOND)) AS h, COUNT(*) AS n
-		FROM {$t} WHERE created_at >= %s AND event = 'found' GROUP BY h", $tz_offset, $since
-	), ARRAY_A );
+		FROM {$t} WHERE created_at >= %s AND event = 'found'{$scope} GROUP BY h", $tz_offset, $since
+	), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-	$devices = $wpdb->get_results( $wpdb->prepare(
-		"SELECT os, COUNT(DISTINCT session) AS n FROM {$t}
-		WHERE created_at >= %s AND event = 'visit' GROUP BY os ORDER BY n DESC", $since
-	), ARRAY_A );
-
-	return compact( 'totals', 'works', 'daily', 'hours', 'devices' );
+	return compact( 'totals', 'works', 'daily', 'hours', 'devices', 'author' );
 }
 
 /* ---------- Export a vymazanie ---------- */
@@ -225,6 +270,7 @@ function ars_ar_render_stats_page() {
 	}
 	$s    = ars_ar_stats( $days );
 	$t    = array_map( 'intval', (array) $s['totals'] );
+	$aut  = current_user_can( 'edit_others_posts' ) ? absint( $_GET['autor'] ?? 0 ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 	$base = ars_ar_manage_url( 'ars-ar-stats' );
 	$st   = empty( $GLOBALS['ars_ar_in_studio'] ) ? '' : '&studio=1';
 
@@ -238,14 +284,26 @@ function ars_ar_render_stats_page() {
 
 		<nav class="ars-ar-range">
 			<?php foreach ( $ranges as $d => $label ) : ?>
-				<a href="<?php echo esc_url( add_query_arg( 'days', $d, $base ) ); ?>" class="<?php echo $d === $days ? 'is-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
+				<a href="<?php echo esc_url( add_query_arg( array_filter( array( 'days' => $d, 'autor' => $aut ), 'strlen' ), $base ) ); ?>" class="<?php echo $d === $days ? 'is-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
 			<?php endforeach; ?>
 		</nav>
+			<?php if ( current_user_can( 'edit_others_posts' ) && function_exists( 'ars_ar_studio_authors' ) && count( ars_ar_studio_authors() ) > 1 ) : ?>
+			<select class="st-authorfilter" onchange="location.href=this.value" aria-label="Autor">
+				<option value="<?php echo esc_url( add_query_arg( 'days', $days, $base ) ); ?>">Všetci autori</option>
+				<?php foreach ( ars_ar_studio_authors() as $ars_u ) : ?>
+					<option value="<?php echo esc_url( add_query_arg( array( 'days' => $days, 'autor' => $ars_u->ID ), $base ) ); ?>" <?php selected( $aut, (int) $ars_u->ID ); ?>><?php echo esc_html( $ars_u->display_name ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		<?php endif; ?>
 
 		<div class="ars-ar-kpis">
+			<?php if ( ! $s['author'] ) : ?>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['visits'] ) ); ?></strong><span>návštev stránky</span></div>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['starts'] ) ); ?></strong><span>spustilo kameru</span></div>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['viewers'] ) ); ?></strong><span>videlo aspoň jedno dielo <em><?php echo esc_html( $conv ); ?> % návštev</em></span></div>
+			<?php else : ?>
+			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['viewers'] ) ); ?></strong><span>divákov diel</span></div>
+			<?php endif; ?>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['found'] ) ); ?></strong><span>rozpoznaní diel</span></div>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( ars_ar_format_duration( $t['seconds'] ) ); ?></strong><span>celkový čas sledovania</span></div>
 			<div class="ars-ar-kpi"><strong><?php echo esc_html( number_format_i18n( $t['completed'] ) ); ?></strong><span>dopozeraných videí</span></div>
@@ -254,7 +312,7 @@ function ars_ar_render_stats_page() {
 		<div class="ars-ar-panels">
 			<section class="ars-ar-card ars-ar-card--wide">
 				<h2>Po dňoch</h2>
-				<?php ars_ar_render_daily_chart( $s['daily'], $days ); ?>
+				<?php ars_ar_render_daily_chart( $s['daily'], $days, (bool) $s['author'] ); ?>
 			</section>
 
 			<section class="ars-ar-card ars-ar-card--wide">
@@ -309,7 +367,7 @@ function ars_ar_render_stats_page() {
 		</div>
 
 		<p class="ars-ar-actions">
-			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_export&days=' . $days ), 'ars_ar_export' ) ); ?>">Stiahnuť CSV</a>
+			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_export&days=' . $days . ( $aut ? '&autor=' . $aut : '' ) ), 'ars_ar_export' ) ); ?>">Stiahnuť CSV</a>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?>
 				<a class="button-link-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_reset' . $st ), 'ars_ar_reset' ) ); ?>" onclick="return confirm('Naozaj vymazať všetky štatistiky? Nedá sa to vrátiť.');">Vymazať štatistiky</a>
 			<?php endif; ?>
@@ -319,7 +377,8 @@ function ars_ar_render_stats_page() {
 	<?php
 }
 
-function ars_ar_render_daily_chart( $rows, $days ) {
+function ars_ar_render_daily_chart( $rows, $days, $viewers = false ) {
+	$vl = $viewers ? 'diváci' : 'návštevy';
 	$span = $days > 0 ? min( $days, 90 ) : 90;
 	$map  = array();
 	foreach ( $rows as $r ) {
@@ -342,13 +401,13 @@ function ars_ar_render_daily_chart( $rows, $days ) {
 		echo '<p class="ars-ar-empty">Zatiaľ bez údajov. Štatistiky sa začnú zbierať pri prvej návšteve stránky.</p>';
 		return;
 	}
-	echo '<div class="ars-ar-legend"><span class="is-visits">návštevy</span><span class="is-found">rozpoznania</span></div>';
+	echo '<div class="ars-ar-legend"><span class="is-visits">' . esc_html( $vl ) . '</span><span class="is-found">rozpoznania</span></div>';
 	echo '<div class="ars-ar-chart" style="--n:' . count( $series ) . '">';
 	foreach ( $series as $p ) {
 		$label = wp_date( 'j. n.', strtotime( $p[0] ) );
 		printf(
-			'<div class="ars-ar-chart__col" title="%1$s: %2$d návštev, %3$d rozpoznaní"><i class="is-visits" style="--h:%4$s%%"></i><i class="is-found" style="--h:%5$s%%"></i></div>',
-			esc_attr( $label ), $p[1], $p[2], esc_attr( round( $p[1] / $max * 100, 1 ) ), esc_attr( round( $p[2] / $max * 100, 1 ) )
+			'<div class="ars-ar-chart__col" title="%1$s: %2$d %6$s, %3$d rozpoznaní"><i class="is-visits" style="--h:%4$s%%"></i><i class="is-found" style="--h:%5$s%%"></i></div>',
+			esc_attr( $label ), $p[1], $p[2], esc_attr( round( $p[1] / $max * 100, 1 ) ), esc_attr( round( $p[2] / $max * 100, 1 ) ), $viewers ? 'divákov' : 'návštev'
 		);
 	}
 	echo '</div>';
