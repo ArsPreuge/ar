@@ -106,9 +106,8 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 
 				<details open>
 					<summary>Priehľadnosť</summary>
-					<label class="bx-check"><input type="checkbox" data-c="on"> Odstrániť farbu</label>
 					<div class="bx-key">
-						<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="0" title="Kvapkadlo"><i data-ic="pipette"></i></button></div>
+						<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="0" title="Kvapkadlo"><i data-ic="pipette"></i></button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="toggle-chroma" title="Odstrániť farbu – zapnúť / vypnúť" data-chroma-eye></button></div>
 						<label>Priehľadnosť <output data-out="alpha"></output><input type="range" min="0" max="100" data-c="alpha"></label>
 						<label>Tolerancia <output data-out="tol"></output><input type="range" min="0" max="100" data-c="tol"></label>
 						<label>Mäkkosť okraja <output data-out="soft"></output><input type="range" min="0" max="100" data-c="soft"></label>

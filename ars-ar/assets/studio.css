@@ -321,3 +321,4 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-btn--small { margin: 8px 0 4px; font-size: 13px; padding: 6px 10px; }
 .bx-sl--wide { grid-template-columns: 62px 1fr 28px 10px; margin-bottom: 10px; }
 .bx-sl output { text-align: right; color: var(--ink); }
+.is-chroma-off .bx-key > label, .is-chroma-off [data-extra] { opacity: .4; }

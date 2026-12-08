@@ -349,7 +349,9 @@ function init(form) {
 		qa('[data-f="sy"]').forEach((el) => set(el, round(l.s[1] * 100, 1)));
 		set(q('[data-f="fit"]'), l.fit);
 		qa('[data-crop]').forEach((el) => set(el, round(l.crop[+el.dataset.crop] * 100, 1)));
-		set(q('[data-c="on"]'), l.chroma.on);
+		const eye = q('[data-chroma-eye]');
+		eye.innerHTML = icon(l.chroma.on ? 'eye' : 'eye-off');
+		q('.bx-settings').classList.toggle('is-chroma-off', !l.chroma.on);
 		set(q('[data-c="color"]'), l.chroma.color);
 		const extra = l.chroma.extra || [];
 		const box = q('[data-extra]');
@@ -544,6 +546,15 @@ function init(form) {
 			else { pickSlot = slot; setPicking(true); }
 			break;
 		}
+		case 'toggle-chroma':
+			if (l) {
+				pushUndo();
+				l.chroma.on = !l.chroma.on;
+				syncLayer(l);
+				save();
+				fillPanel();
+			}
+			break;
 		case 'add-color':
 			if (l && (l.chroma.extra || []).length < 3) {
 				pushUndo();
