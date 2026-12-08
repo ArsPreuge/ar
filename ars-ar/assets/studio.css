@@ -336,3 +336,11 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-link input:not(:checked) ~ .is-off { color: var(--mute); }
 .bx-link span { display: flex; }
 details:has(.bx-lockgrp) > .bx-sl { margin-right: 28px; }
+/* Tenké posuvníky: dráha 2 px, malý čierny bod. */
+.bx-side input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; background: transparent; cursor: pointer; }
+.bx-side input[type=range]::-webkit-slider-runnable-track { height: 2px; background: #d4d4cf; border-radius: 1px; }
+.bx-side input[type=range]::-moz-range-track { height: 2px; background: #d4d4cf; border-radius: 1px; }
+.bx-side input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: var(--ink); border: 0; }
+.bx-side input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 0; }
+.bx-side input[type=range]:focus { outline: none; }
+.bx-side input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(0,0,0,.15); }
