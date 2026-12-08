@@ -257,3 +257,4 @@ body.is-editor { overflow: hidden; }
 body.is-dragging .st-tile { opacity: .85; }
 .st-tip { color: var(--mute); font-size: 13px; margin-top: 18px; }
 .st-head h1 .st-crumbs__cur { font-weight: 300; color: var(--ink); font-size: 20px; margin: 0; }
+.st-logo { width: 30px; height: 30px; border-radius: 50%; display: block; flex: none; background: #000 center / cover no-repeat; }

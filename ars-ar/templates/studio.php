@@ -41,7 +41,7 @@ if ( $editing && ! $post ) {
 <body class="ars-studio wp-core-ui<?php echo $editing ? ' is-editor' : ''; ?>">
 <?php if ( ! $editing ) : ?>
 <header class="st-top">
-	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-dot"></span>AR <small>štúdio</small></a>
+	<a class="st-brand" href="<?php echo esc_url( ars_ar_studio_url() ); ?>"><span class="st-logo" role="img" aria-label="Ars Preuge" style="background-image:url('<?php echo esc_url( ARS_AR_URL . 'assets/logo.png' ); ?>')"></span>AR <small>štúdio</small></a>
 	<?php if ( is_user_logged_in() ) : ?>
 		<nav class="st-nav">
 			<a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" class="<?php echo '' === $page ? 'is-active' : ''; ?>">Diela</a>
