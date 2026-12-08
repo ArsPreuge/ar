@@ -10,9 +10,19 @@ $ars_w      = ars_ar_get_work( $post->ID );
 $ars_target = $ars_w['target_id'] ? ars_ar_target_image( $ars_w['target_id'] ) : null;
 $ars_layers = $post->ID ? ars_ar_get_layers( $post->ID ) : array();
 $ars_tag    = ars_ar_get_tag( $post->ID );
+// Fotky ostatných diel – editor upozorní, ak je nová fotka príliš podobná (engine by si ich mohol zameniť).
+$ars_others = array();
+foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'exclude' => $post->ID ? array( $post->ID ) : array() ) ) as $ars_oid ) {
+	$ars_otid = (int) get_post_meta( $ars_oid, '_ars_target_id', true );
+	$ars_ourl = $ars_otid ? wp_get_attachment_image_url( $ars_otid, 'medium' ) : '';
+	if ( $ars_ourl ) {
+		$ars_others[] = array( 'id' => $ars_oid, 'title' => get_the_title( $ars_oid ), 'url' => $ars_ourl, 'edit' => ars_ar_studio_url( array( 'dielo' => $ars_oid ) ) );
+	}
+}
 ?>
 <form class="bx" novalidate method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-bx
 	data-target="<?php echo esc_url( $ars_target ? $ars_target['url'] : '' ); ?>"
+	data-others="<?php echo esc_attr( wp_json_encode( $ars_others ) ); ?>"
 	data-target-aspect="<?php echo esc_attr( $ars_target && $ars_target['width'] ? $ars_target['height'] / $ars_target['width'] : 0.75 ); ?>">
 	<?php wp_nonce_field( 'ars_ar_save_work', 'ars_ar_nonce' ); ?>
 	<input type="hidden" name="action" value="ars_ar_studio_save">
@@ -39,6 +49,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 				<div class="bx-trigger" data-trigger-preview><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php else : ?><span>Zatiaľ bez fotky diela</span><?php endif; ?></div>
 				<button type="button" class="bx-btn" data-act="pick-target">Vybrať fotku diela</button>
 				<p class="bx-hint">Fotka, podľa ktorej kamera dielo rozpozná. Odfoť ho rovno spredu, bez okolia a odleskov.</p>
+				<div class="bx-warn" data-similar hidden></div>
 				<label class="bx-field">Priečinok<select name="ars_folder">
 					<option value="0">Bez priečinka</option>
 					<?php foreach ( ars_ar_folders() as $ars_f ) : ?>

@@ -161,9 +161,6 @@ if ( $editing && ! $post ) {
 		<?php endforeach; ?>
 		<a class="st-add" href="<?php echo esc_url( ars_ar_studio_url( array_filter( array( 'dielo' => 'nove', 'priecinok' => $ars_fid ) ) ) ); ?>"><?php echo $ars_plus_svg; // phpcs:ignore ?><span>Pridať dielo</span></a>
 	</div>
-	<?php if ( $ars_folders || $ars_cur ) : ?>
-		<p class="st-tip">Dielo presunieš do priečinka tak, že jeho dlaždicu potiahneš na priečinok<?php echo $ars_cur ? ' (alebo na „Diela“ hore, ak ho chceš z priečinka vybrať)' : ''; ?>. Priečinok sa dá zmeniť aj v úprave diela.</p>
-	<?php endif; ?>
 	<script>
 	(function () {
 		var f = document.getElementById('st-ff');

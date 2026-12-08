@@ -537,7 +537,96 @@ function init(form) {
 		q('[data-chip-img]').appendChild(img.cloneNode());
 		setDirty();
 		setTarget(url);
+		checkSimilar(a.sizes && a.sizes.medium ? a.sizes.medium.url : url);
 	}
+
+	/* ---------- Podobnosť s fotkami iných diel ---------- */
+	// dHash (64 bitov) + korelácia 32×32 v odtieňoch sivej. Engine (8th Wall) si veľmi podobné fotky môže zameniť.
+	const grayCache = {};
+	function gray(url, w, h) {
+		const key = url + '|' + w + 'x' + h;
+		if (!grayCache[key]) {
+			grayCache[key] = new Promise((resolve) => {
+				const img = new Image();
+				img.crossOrigin = 'anonymous';
+				img.onload = () => {
+					try {
+						const c = document.createElement('canvas');
+						c.width = w; c.height = h;
+						const x = c.getContext('2d', { willReadFrequently: true });
+						x.drawImage(img, 0, 0, w, h);
+						const d = x.getImageData(0, 0, w, h).data;
+						const g = new Float32Array(w * h);
+						for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+						resolve(g);
+					} catch (e) { resolve(null); }
+				};
+				img.onerror = () => resolve(null);
+				img.src = url;
+			});
+		}
+		return grayCache[key];
+	}
+	async function features(url) {
+		const [d, n] = await Promise.all([gray(url, 9, 8), gray(url, 32, 32)]);
+		if (!d || !n) return null;
+		const bits = [];
+		for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(d[y * 9 + x] > d[y * 9 + x + 1] ? 1 : 0);
+		let m = 0;
+		n.forEach((v) => { m += v; });
+		m /= n.length;
+		let s = 0;
+		const z = n.map((v) => v - m);
+		z.forEach((v) => { s += v * v; });
+		s = Math.sqrt(s) || 1;
+		return { bits, z: z.map((v) => v / s) };
+	}
+	function similarity(a, b) {
+		let ham = 0;
+		for (let i = 0; i < 64; i++) ham += a.bits[i] !== b.bits[i] ? 1 : 0;
+		let ncc = 0;
+		for (let i = 0; i < a.z.length; i++) ncc += a.z[i] * b.z[i];
+		return { ham, ncc };
+	}
+	let others = [];
+	try { others = JSON.parse(form.dataset.others || '[]'); } catch (e) { others = []; }
+	let similarRun = 0;
+	async function checkSimilar(url) {
+		const box = q('[data-similar]');
+		if (!box || !url || !others.length) { if (box) box.hidden = true; return; }
+		const run = ++similarRun;
+		const mine = await features(url);
+		if (!mine || run !== similarRun) return;
+		const hits = [];
+		for (const o of others) {
+			const f = await features(o.url);
+			if (!f) continue;
+			const { ham, ncc } = similarity(mine, f);
+			if (ham <= 12 || ncc >= 0.9) hits.push({ o, score: Math.max(1 - ham / 64, ncc) });
+		}
+		if (run !== similarRun) return;
+		hits.sort((a, b) => b.score - a.score);
+		if (!hits.length) { box.hidden = true; box.innerHTML = ''; return; }
+		box.innerHTML = '';
+		const p = document.createElement('p');
+		p.innerHTML = '<strong>Pozor, fotka je veľmi podobná inému dielu.</strong> Kamera si ich môže zameniť. Orež fotku na časť, ktorou sa dielo odlišuje, alebo použi detail.';
+		box.appendChild(p);
+		const ul = document.createElement('ul');
+		hits.slice(0, 4).forEach(({ o, score }) => {
+			const li = document.createElement('li');
+			const im = document.createElement('img');
+			im.src = o.url; im.alt = '';
+			const a = document.createElement('a');
+			a.href = o.edit; a.target = '_blank'; a.textContent = o.title || 'Bez názvu';
+			const sm = document.createElement('small');
+			sm.textContent = ' · zhoda ' + Math.round(score * 100) + ' %';
+			li.append(im, a, sm);
+			ul.appendChild(li);
+		});
+		box.appendChild(ul);
+		box.hidden = false;
+	}
+	if (form.dataset.target) checkSimilar(form.dataset.target);
 
 	/* ---------- Pohľady a nástroje ---------- */
 

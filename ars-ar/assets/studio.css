@@ -270,3 +270,11 @@ body.is-dragging .st-tile { opacity: .85; }
 .st-tile .st-thumb { aspect-ratio: auto; height: 0; padding-bottom: calc(75% + 64px); }
 .st-tile .st-live { display: none; }
 .st-tile .st-date { padding-left: 0; }
+
+/* Upozornenie na podobnú fotku */
+.bx-warn { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff4e0; border: 1px solid #f0c27a; font-size: 13px; color: #6b4a10; }
+.bx-warn p { margin: 0 0 6px; }
+.bx-warn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bx-warn li { display: flex; align-items: center; gap: 8px; }
+.bx-warn img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
+.bx-warn a { color: inherit; font-weight: 600; }
