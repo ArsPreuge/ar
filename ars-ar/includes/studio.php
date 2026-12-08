@@ -82,11 +82,6 @@ add_action( 'admin_post_ars_ar_studio_save', function () {
 	if ( is_wp_error( $result ) ) {
 		wp_die( esc_html( $result->get_error_message() ) );
 	}
-	// Správca môže dielo priradiť inému autorovi.
-	$author = isset( $_POST['ars_author'] ) ? absint( $_POST['ars_author'] ) : 0;
-	if ( $author && current_user_can( 'edit_others_posts' ) && user_can( $author, 'edit_posts' ) && (int) get_post_field( 'post_author', $result ) !== $author ) {
-		wp_update_post( array( 'ID' => (int) $result, 'post_author' => $author ) );
-	}
 	wp_safe_redirect( ars_ar_studio_url( array( 'dielo' => (int) $result, 'ulozene' => 1 ) ) );
 	exit;
 } );
