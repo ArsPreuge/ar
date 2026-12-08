@@ -137,7 +137,7 @@ body.is-editor { overflow: hidden; }
 .bx-colorrow input[type=color] { width: 46px; height: 36px; border: 1px solid #d4d4cf; border-radius: 8px; padding: 2px; }
 .bx-colorrow .bx-btn { margin: 0; }
 .bx-trigger { aspect-ratio: 4 / 3; background: #eee; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--mute); font-size: 13px; }
-.bx-trigger img { width: 100%; height: 100%; object-fit: contain; }
+.bx-trigger { background-size: contain; background-repeat: no-repeat; background-position: center; }
 .bx-danger { color: #b32d2e !important; font-size: 13px; }
 .bx-layerhead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
 .bx-lname { font-size: 16px; font-weight: 650; padding: 6px 8px; border: 1px solid #d4d4cf; border-radius: 8px; }
@@ -308,7 +308,7 @@ body.is-dragging .st-tile { opacity: .85; }
 /* Dielo ako spodná položka v zozname vrstiev */
 .bx-item--work { width: 100%; margin: 0 0 8px; font: inherit; font-size: 14px; text-align: left; color: var(--ink); }
 .bx-item__thumb { width: 34px; height: 26px; border-radius: 5px; overflow: hidden; background: #ddd; flex: none; }
-.bx-item__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bx-item__thumb { background-size: cover; background-position: center; }
 .bx-item .bx-item__thumb { display: flex; align-items: center; justify-content: center; }
 .bx-item .bx-item__thumb .bx-ic { width: 16px; height: 16px; }
 

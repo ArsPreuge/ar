@@ -294,8 +294,8 @@ function init(form) {
 			li.className = 'bx-item' + (l.id === selected ? ' is-selected' : '') + (l.visible ? '' : ' is-hidden');
 			li.dataset.id = l.id;
 			const th = thumbFor(l);
-			const kind = th ? `<img src="${th}" alt="">` : icon(l.type === 'image' ? 'image' : 'film');
-			li.innerHTML = `<span class="bx-item__thumb">${kind}</span><span class="bx-item__name"></span>`
+			const kind = th ? '' : icon(l.type === 'image' ? 'image' : 'film');
+			li.innerHTML = `<span class="bx-item__thumb"${th ? ` style="background-image:url('${th}')"` : ''}>${kind}</span><span class="bx-item__name"></span>`
 				+ `<span class="bx-item__flags">${l.sound ? icon('sound') : ''}${l.locked ? icon('lock') : ''}${l.start ? `<small>+${l.start}s</small>` : ''}</span>`
 				+ `<span class="bx-item__order"><button type="button" data-move="up" title="Dopredu">${icon('up')}</button><button type="button" data-move="down" title="Dozadu">${icon('down')}</button></span>`;
 			li.querySelector('.bx-item__name').textContent = l.name || 'Vrstva';
@@ -611,13 +611,11 @@ function init(form) {
 	function setTargetFromAttachment(a) {
 		const url = a.sizes ? (a.sizes.large || a.sizes.full || {}).url || a.url : a.url;
 		q('[name="ars_target_id"]').value = a.id;
-		q('[data-trigger-preview]').innerHTML = '';
-		q('[data-chip-img]').innerHTML = '';
-		const img = document.createElement('img');
-		img.src = url;
-		img.alt = '';
-		q('[data-trigger-preview]').appendChild(img);
-		q('[data-chip-img]').appendChild(img.cloneNode());
+		['[data-trigger-preview]', '[data-chip-img]'].forEach((s) => {
+			const el = q(s);
+			el.innerHTML = '';
+			el.style.backgroundImage = `url("${url}")`;
+		});
 		setDirty();
 		setTarget(url);
 		checkSimilar(a.sizes && a.sizes.medium ? a.sizes.medium.url : url);
