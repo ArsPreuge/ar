@@ -33,6 +33,12 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	nocache_headers();
+	// Štúdio nikdy z cache (LiteSpeed a iné pluginy) – inak by štatistiky a názvy mohli byť staré.
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	header( 'X-LiteSpeed-Cache-Control: no-cache' );
+	do_action( 'litespeed_control_set_nocache', 'ars-ar studio' );
 	status_header( 200 );
 	$can = is_user_logged_in() && current_user_can( 'edit_posts' );
 	if ( $can ) {
