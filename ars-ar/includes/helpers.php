@@ -14,9 +14,21 @@ function ars_ar_defaults() {
 		'sound'        => 1,
 		'tracking'     => 'balanced',
 		'camera'       => 'hd',
+		'engine'       => 'tracear',
 		'track_cutoff' => 1,
 		'track_beta'   => 2,
 		'track_snap'   => 150,
+	);
+}
+
+/** Enginy prehrávača (kľúč pre ?engine= → popis v nastaveniach). */
+function ars_ar_engines() {
+	return array(
+		'tracear'  => 'TraceAR',
+		'encantar' => 'encantar.js (GPLv3, vodoznak vľavo dole)',
+		'8thwall'  => '8th Wall',
+		'apriltag' => 'AprilTag (vytlačená značka pod dielom)',
+		'mindar'   => 'MindAR (potrebuje Aktualizovať rozpoznávanie)',
 	);
 }
 

@@ -19,6 +19,7 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'skip_admins' => empty( $_POST['skip_admins'] ) ? 0 : 1,
 		'sound'       => empty( $_POST['sound'] ) ? 0 : 1,
 		'tracking'    => in_array( $_POST['tracking'] ?? '', array( 'tight', 'balanced', 'smooth', 'custom' ), true ) ? sanitize_key( $_POST['tracking'] ) : 'balanced',
+		'engine'      => isset( ars_ar_engines()[ sanitize_key( $_POST['engine'] ?? '' ) ] ) ? sanitize_key( $_POST['engine'] ) : 'tracear',
 		'camera'      => in_array( $_POST['camera'] ?? '', array( 'sd', 'hd', 'fhd' ), true ) ? sanitize_key( $_POST['camera'] ) : 'hd',
 		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
 		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
@@ -95,6 +96,13 @@ function ars_ar_render_settings_page() {
 								reakcia <input type="number" step="0.1" min="0" max="50" name="track_beta" value="<?php echo esc_attr( $s['track_beta'] ); ?>" class="small-text">
 								dorovnanie <input type="number" step="10" min="0" max="1000" name="track_snap" value="<?php echo esc_attr( $s['track_snap'] ); ?>" class="small-text"></p>
 							<p class="description">Vyladiť sa to dá priamo pri diele: otvor <a href="<?php echo esc_url( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?>" target="_blank"><?php echo esc_html( add_query_arg( 'ladenie', '1', ars_ar_page_url() ) ); ?></a> – zobrazia sa posuvníky, ktoré menia správanie naživo.</p></td></tr>
+						<tr><th><label for="ars-engine">Engine</label></th>
+							<td><select id="ars-engine" name="engine">
+								<?php foreach ( ars_ar_engines() as $k => $label ) : ?>
+									<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $s['engine'], $k ); ?>><?php echo esc_html( $label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p class="description">Čím sa rozpoznávajú diela na <code>/<?php echo esc_html( $s['slug'] ); ?>/</code>. Iný engine sa dá vyskúšať bez zmeny cez adresu, napr. <code>?engine=8thwall</code>.</p></td></tr>
 						<tr><th><label for="ars-camera">Kvalita kamery</label></th>
 							<td><select id="ars-camera" name="camera">
 								<option value="sd" <?php selected( $s['camera'], 'sd' ); ?>>Základná 640×480 – najrýchlejšia, pre staršie mobily</option>

@@ -25,10 +25,14 @@ add_action( 'template_redirect', function () {
 } );
 
 /** Konfigurácia pre prehrávač: poradie diel musí sedieť s poradím v súbore rozpoznávania. */
-/** Engine prehrávača: encantar.js (predvolený); 8th Wall, AprilTag, TraceAR alebo MindAR cez ?engine=. */
+/** Engine prehrávača: z Nastavení (predvolene TraceAR), dočasne iný cez ?engine=. */
 function ars_ar_engine() {
 	$e = isset( $_GET['engine'] ) ? sanitize_key( wp_unslash( $_GET['engine'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	return in_array( $e, array( '8thwall', 'mindar', 'tracear', 'apriltag' ), true ) ? $e : 'encantar';
+	if ( isset( ars_ar_engines()[ $e ] ) ) {
+		return $e;
+	}
+	$d = (string) ars_ar_setting( 'engine' );
+	return isset( ars_ar_engines()[ $d ] ) ? $d : 'tracear';
 }
 
 function ars_ar_viewer_config() {
