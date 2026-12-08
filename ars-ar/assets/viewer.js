@@ -484,7 +484,9 @@ async function start8w() {
 	const sceneModule = {
 		name: 'ars-ar',
 		onStart: () => {
-			const { scene } = XR8.Threejs.xrScene();
+			const { scene, renderer } = XR8.Threejs.xrScene();
+			// XR8 nastavuje farebný priestor len pre novšie three.js; bez toho by video bolo tmavšie a kontrastnejšie.
+			renderer.outputEncoding = THREE.sRGBEncoding;
 			Object.keys(holders).forEach((k) => { delete holders[k]; });
 			cfg.works.forEach((work, index) => {
 				if (!work || !targets[index]) return;
