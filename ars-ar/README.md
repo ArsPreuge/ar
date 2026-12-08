@@ -53,7 +53,7 @@ Prehliadač dáva stránke surový obraz z kamery, nie spracovaný obraz ako apl
 
 ## Engine 8th Wall (`?engine=8thwall`)
 
-Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Od 0.8.0 je to opäť predvolený engine na `/ar/` (TraceAR v teréne držal horšie); TraceAR je na `?engine=tracear`, MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
+Adresa `tvojweb.sk/ar/?engine=8thwall` spustí galériu s enginom [8th Wall](https://8thwall.org). Predvolený je, kým žiadne dielo nemá značku AprilTag; TraceAR je na `?engine=tracear`, MindAR funguje na `?engine=mindar` (potrebuje Aktualizovať rozpoznávanie). Netreba nič kompilovať – cieľ sa pripraví z fotky diela priamo v mobile (výrez 3:4 zo stredu, diela na šírku sa otočia). Ak dovolíš pohybové senzory, engine kombinuje rozpoznanie obrazu so sledovaním pohybu mobilu (SLAM) a video drží stabilnejšie. `&slam=0` to vypne na porovnanie.
 
 Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (binárka, bez úprav, s viditeľným uvedením autora a odkazom na licenciu – stránka ho zobrazuje v rohu).
 
@@ -65,9 +65,9 @@ Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (b
 
 `tvojweb.sk/ar/?engine=encantar` beží s knižnicou [encantar.js](https://github.com/alemart/encantar-js) 0.5.0 (rozpoznávanie na grafickej karte mobilu). Cieľ sa pripraví z fotky diela priamo v mobile. Licencia **GPLv3** (Free Edition): vľavo dole musí ostať vodoznak „Made with encantar.js“ s odkazom na autora a licenciu, nesmie sa skrývať ani prekrývať. Plugin preto pri tomto engine posúva lištu s dielom vyššie. Bez vodoznaku len s platenou Professional Edition. `&spracovanie=md` skúsi vyššie rozlíšenie rozpoznávania (predvolene `sm+`).
 
-## Engine AprilTag 3 (skúšobný, `?engine=apriltag`)
+## Engine AprilTag 3 (predvolený od 0.10.0)
 
-`tvojweb.sk/ar/?engine=apriltag` nerozpoznáva samotné dielo, ale vytlačenú čiernobielu značku (AprilTag tag36h11) nalepenú pod dielom. Značka sa nájde spoľahlivo aj pri slabom svetle a na hladkých plochách, ale musí visieť pri diele.
+Od 0.10.0 beží `tvojweb.sk/ar/` s AprilTag, ak má aspoň jedno aktívne dielo vyplnenú skutočnú šírku v cm (inak 8th Wall). V tomto režime sa zobrazia len diela so značkou. 8th Wall ostáva na `?engine=8thwall`. Engine nerozpoznáva samotné dielo, ale vytlačenú čiernobielu značku (AprilTag tag36h11) nalepenú pod dielom. Značka sa nájde spoľahlivo aj pri slabom svetle a na hladkých plochách, ale musí visieť pri diele.
 
 1. V diele vyplň **Skutočná šírka diela (cm)**, veľkosť značky (čierny štvorec, predvolene 10 cm) a umiestnenie (pod dielom vľavo / v strede / vpravo). Ulož, dielo dostane číslo značky.
 2. **Otvoriť značku na tlač** → tlač v mierke 100 %, premeraj čierny štvorec pravítkom.
