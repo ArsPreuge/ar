@@ -61,6 +61,20 @@ Engine je pribalený v `assets/vendor/8thwall/` pod licenciou Niantic Spatial (b
 
 `tvojweb.sk/ar/?engine=tracear` beží s enginom [TraceAR](https://github.com/CagKebabi/TraceAR) (MIT, Rust→WASM, verzia 0.2.1 – pred 1.0). Marker sa skompiluje z fotky diela priamo v mobile. Má vlastné vyhladzovanie a predikciu polohy, takže posuvníky z `?ladenie=1` naň nepôsobia (ukáže sa len počet snímok/s). `&spracovanie=960` skúsi vyššie rozlíšenie spracovania (predvolene 640).
 
+## Engine encantar.js (skúšobný, `?engine=encantar`)
+
+`tvojweb.sk/ar/?engine=encantar` beží s knižnicou [encantar.js](https://github.com/alemart/encantar-js) 0.5.0 (rozpoznávanie na grafickej karte mobilu). Cieľ sa pripraví z fotky diela priamo v mobile. Licencia **GPLv3** (Free Edition): vľavo dole musí ostať vodoznak „Made with encantar.js“ s odkazom na autora a licenciu, nesmie sa skrývať ani prekrývať. Plugin preto pri tomto engine posúva lištu s dielom vyššie. Bez vodoznaku len s platenou Professional Edition. `&spracovanie=md` skúsi vyššie rozlíšenie rozpoznávania (predvolene `sm+`).
+
+## Engine AprilTag 3 (skúšobný, `?engine=apriltag`)
+
+`tvojweb.sk/ar/?engine=apriltag` nerozpoznáva samotné dielo, ale vytlačenú čiernobielu značku (AprilTag tag36h11) nalepenú pod dielom. Značka sa nájde spoľahlivo aj pri slabom svetle a na hladkých plochách, ale musí visieť pri diele.
+
+1. V diele vyplň **Skutočná šírka diela (cm)**, veľkosť značky (čierny štvorec, predvolene 10 cm) a umiestnenie (pod dielom vľavo / v strede / vpravo). Ulož, dielo dostane číslo značky.
+2. **Otvoriť značku na tlač** → tlač v mierke 100 %, premeraj čierny štvorec pravítkom.
+3. Nalep ju 2 cm pod spodný okraj diela, rovno, podľa zvoleného umiestnenia.
+
+Čím väčšia značka voči dielu, tým presnejšie sedí video na okrajoch diela (malá značka pod veľkým dielom zväčšuje chybu pri pohľade zboku). `&fov=67` je zorný uhol kamery mobilu v stupňoch (ak video pri pohľade zboku „uteká“, skús 60 alebo 75), `&spracovanie=960` rozlíšenie detekcie. Detektor je [apriltag-js-standalone](https://github.com/arenaxr/apriltag-js-standalone) (BSD-3-Clause), značky z [apriltag-js](https://github.com/veggiedefender/apriltag-js) (MIT).
+
 ## Nastavenia a QR
 
 **AR Galéria → Nastavenia a QR**: adresa stránky, nadpis, úvodný text, farba, zvuk a QR kód na stiahnutie (SVG na tlač, PNG).

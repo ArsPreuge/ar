@@ -307,7 +307,7 @@ class OneEuro {
 
 let trackUpdates = 0;
 
-const ENGINE = ['8thwall', 'mindar', 'tracear'].includes(cfg.engine) ? cfg.engine : '8thwall';
+const ENGINE = ['8thwall', 'mindar', 'tracear', 'encantar', 'apriltag'].includes(cfg.engine) ? cfg.engine : '8thwall';
 
 /** Spoločné: rovina s videom pre dielo (umiestnenie z editora, chroma key). Šírka diela = 1. */
 function makePlane(work) {
@@ -673,6 +673,306 @@ async function startTracear() {
 	if (new URLSearchParams(location.search).has('ladenie')) tuningPanel();
 }
 
+/* ---------- Spoločné pre TraceAR/AprilTag: video aj 3D plátno v rovnakom obdĺžniku („cover“) ---------- */
+
+function coverLayout(stage, v, renderer) {
+	const layout = () => {
+		const vw = v.videoWidth || 1280;
+		const vh = v.videoHeight || 720;
+		const cw = stage.clientWidth;
+		const ch = stage.clientHeight;
+		const k = Math.max(cw / vw, ch / vh);
+		const w = vw * k;
+		const h = vh * k;
+		[v, renderer.domElement].forEach((el, i) => {
+			Object.assign(el.style, { position: 'absolute', zIndex: String(i), left: `${(cw - w) / 2}px`, top: `${(ch - h) / 2}px`, width: `${w}px`, height: `${h}px`, objectFit: 'fill' });
+		});
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * Math.min(1, Math.max(cw / w, ch / h)));
+		renderer.setSize(w, h, false);
+	};
+	layout();
+	v.addEventListener('loadedmetadata', layout);
+	v.addEventListener('resize', layout);
+	window.addEventListener('resize', layout);
+	return layout;
+}
+
+/* ---------- encantar.js (skúšobný režim: /ar/?engine=encantar) ---------- */
+
+async function startEncantar() {
+	let AR;
+	try {
+		AR = await import(new URL('./vendor/encantar/encantar.module.min.js', import.meta.url).href);
+		if (!AR.isSupported()) throw new Error('unsupported');
+	} catch (err) {
+		console.error('encantar load', err);
+		fail('encantar.js sa na tomto zariadení nespustil.');
+		return;
+	}
+
+	const params = new URLSearchParams(location.search);
+	const tracker = AR.Tracker.Image({ resolution: params.get('spracovanie') || 'sm+' });
+	const units = {}; // názov cieľa → šírka diela v jednotkách encantaru
+	try {
+		const list = [];
+		for (let i = 0; i < cfg.works.length; i++) {
+			const work = cfg.works[i];
+			if (!work || !work.image) continue;
+			const img = await loadImage(work.image);
+			// Kratšia strana obrázka má v priestore encantaru 2 jednotky.
+			units['w' + i] = img.naturalWidth <= img.naturalHeight ? 2 : 2 * img.naturalWidth / img.naturalHeight;
+			list.push({ name: 'w' + i, image: img });
+		}
+		await tracker.database.add(list);
+	} catch (err) {
+		console.error('encantar db', err);
+		fail('Nepodarilo sa pripraviť diela na rozpoznávanie.');
+		return;
+	}
+
+	const stage = $('#ar');
+	document.body.classList.add('is-encantar');
+	const viewport = AR.Viewport({ container: stage, fullscreenUI: false });
+	let arSession;
+	try {
+		arSession = await AR.startSession({
+			mode: 'immersive',
+			viewport,
+			trackers: [tracker],
+			sources: [AR.Source.Camera({ resolution: 'md+', constraints: { facingMode: 'environment' } })],
+		});
+	} catch (err) {
+		console.error('encantar session', err);
+		fail(cameraError(err));
+		return;
+	}
+
+	const renderer = new THREE.WebGLRenderer({ canvas: arSession.viewport.canvas, alpha: true, antialias: true });
+	renderer.outputEncoding = THREE.sRGBEncoding;
+	const resize = () => {
+		const size = arSession.viewport.virtualSize;
+		renderer.setPixelRatio(1);
+		renderer.setSize(size.width, size.height, false);
+	};
+	resize();
+	arSession.viewport.addEventListener('resize', resize);
+
+	const scene = new THREE.Scene();
+	const camera = new THREE.PerspectiveCamera();
+	scene.add(camera);
+	const holders = {};
+	cfg.works.forEach((work, i) => {
+		if (!units['w' + i]) return;
+		const origin = new THREE.Group();
+		origin.visible = false;
+		const inner = new THREE.Group();
+		inner.scale.setScalar(units['w' + i]);
+		const plane = makePlane(work);
+		inner.add(plane);
+		origin.add(inner);
+		scene.add(origin);
+		holders['w' + i] = { origin, plane, index: i };
+	});
+
+	tracker.addEventListener('targetfound', (e) => {
+		const h = holders[e.referenceImage.name];
+		if (h) onFound(h.index, h.plane);
+	});
+	tracker.addEventListener('targetlost', (e) => {
+		const h = holders[e.referenceImage.name];
+		if (h && current === h.index) onLost();
+	});
+
+	const tmp = new THREE.Matrix4();
+	const animate = (time, frame) => {
+		const seen = {};
+		for (const result of frame.results) {
+			if (!result.of('image-tracker') || !result.trackables.length) continue;
+			const trackable = result.trackables[0];
+			const h = holders[trackable.referenceImage.name];
+			if (!h) continue;
+			camera.projectionMatrix.fromArray(result.viewer.view.projectionMatrix.read());
+			camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+			tmp.fromArray(result.viewer.pose.transform.matrix.read());
+			tmp.decompose(camera.position, camera.quaternion, camera.scale);
+			tmp.fromArray(trackable.pose.transform.matrix.read());
+			tmp.decompose(h.origin.position, h.origin.quaternion, h.origin.scale);
+			seen[trackable.referenceImage.name] = true;
+			trackUpdates++;
+		}
+		Object.entries(holders).forEach(([k, h]) => {
+			h.origin.visible = !!seen[k];
+			fadePlane(h.index, h.plane);
+		});
+		renderer.render(scene, camera);
+		arSession.requestAnimationFrame(animate);
+	};
+	arSession.requestAnimationFrame(animate);
+
+	show('scan');
+	track('start');
+	if (params.has('ladenie')) tuningPanel();
+}
+
+/* ---------- AprilTag 3 (skúšobný režim: /ar/?engine=apriltag) ---------- */
+
+async function startApriltag() {
+	const params = new URLSearchParams(location.search);
+	const byTag = {};
+	cfg.works.forEach((work, i) => { if (work && work.tag) byTag[work.tag.id] = i; });
+	if (!Object.keys(byTag).length) {
+		fail('Žiadne dielo nemá nastavenú značku AprilTag (skutočná šírka diela v cm v administrácii).');
+		return;
+	}
+
+	const worker = new Worker(new URL('./apriltag-worker.js' + new URL(import.meta.url).search, import.meta.url));
+	const ready = new Promise((resolve) => worker.addEventListener('message', (e) => { if (e.data.type === 'ready') resolve(); }));
+	worker.postMessage({ type: 'config', decimate: parseFloat(params.get('decimate')) || 2, sizes: cfg.works.filter((w) => w && w.tag).map((w) => [w.tag.id, w.tag.size]) });
+
+	const stage = $('#ar');
+	const v = document.createElement('video');
+	v.setAttribute('playsinline', '');
+	v.muted = true;
+	stage.appendChild(v);
+	try {
+		const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+		v.srcObject = stream;
+		const camTrack = stream.getVideoTracks()[0];
+		const caps = camTrack.getCapabilities ? camTrack.getCapabilities() : {};
+		if (caps.focusMode && caps.focusMode.includes('continuous')) camTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+		await v.play();
+		const st = camTrack.getSettings();
+		cameraInfo.label = camTrack.label || '';
+		cameraInfo.size = st.width ? `${st.width}×${st.height}` : '';
+	} catch (err) {
+		fail(cameraError(err));
+		return;
+	}
+	await ready;
+
+	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+	renderer.outputEncoding = THREE.sRGBEncoding;
+	renderer.setClearColor(0x000000, 0);
+	stage.appendChild(renderer.domElement);
+	coverLayout(stage, v, renderer);
+
+	const scene = new THREE.Scene();
+	const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 1000);
+	const holders = {};
+	Object.entries(byTag).forEach(([id, index]) => {
+		const work = cfg.works[index];
+		const { width, size, gap, place } = work.tag;
+		const height = width * work.aspect;
+		// Stred značky voči stredu diela (m), značka je pod dielom.
+		const tx = place === 'center' ? 0 : (place === 'right' ? width / 2 - size / 2 : -width / 2 + size / 2);
+		const ty = -height / 2 - gap - size / 2;
+		const holder = new THREE.Group();
+		holder.visible = false;
+		holder.matrixAutoUpdate = false;
+		const inner = new THREE.Group();
+		inner.position.set(-tx, -ty, 0);
+		inner.scale.setScalar(width);
+		const plane = makePlane(work);
+		inner.add(plane);
+		holder.add(inner);
+		scene.add(holder);
+		holders[id] = { holder, plane, index, pos: new OneEuro(3), rot: new OneEuro(4), q: new THREE.Quaternion(), last: 0, unit: width };
+	});
+
+	// Ohnisko kamery v pixeloch: zorný uhol dlhšej strany (bežný hlavný objektív mobilu ≈ 67°).
+	const fov = (parseFloat(params.get('fov')) || 67) * Math.PI / 180;
+	const maxProc = parseInt(params.get('spracovanie'), 10) || 960;
+	const canvas = document.createElement('canvas');
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	let busy = false;
+	let spare = null;
+	const F = new THREE.Matrix4().makeScale(1, -1, -1); // OpenCV (y dole, z dopredu) ↔ three.js
+	const m = new THREE.Matrix4();
+	const p = new THREE.Vector3();
+	const q = new THREE.Quaternion();
+	const s = new THREE.Vector3();
+
+	const sendFrame = () => {
+		if (busy || !v.videoWidth) return;
+		const k = Math.min(1, maxProc / Math.max(v.videoWidth, v.videoHeight));
+		const w = Math.round(v.videoWidth * k);
+		const h = Math.round(v.videoHeight * k);
+		if (canvas.width !== w || canvas.height !== h) {
+			canvas.width = w;
+			canvas.height = h;
+			spare = null;
+		}
+		ctx.drawImage(v, 0, 0, w, h);
+		const rgba = ctx.getImageData(0, 0, w, h).data;
+		const gray = spare && spare.byteLength === w * h ? new Uint8Array(spare) : new Uint8Array(w * h);
+		for (let i = 0, j = 0; j < gray.length; i += 4, j++) gray[j] = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
+		const f = Math.max(w, h) / 2 / Math.tan(fov / 2);
+		busy = true;
+		worker.postMessage({ type: 'frame', t: performance.now(), width: w, height: h, fx: f, fy: f, cx: w / 2, cy: h / 2, pixels: gray.buffer }, [gray.buffer]);
+		camera.fov = 2 * Math.atan(h / 2 / f) * 180 / Math.PI;
+		camera.aspect = w / h;
+		camera.updateProjectionMatrix();
+	};
+
+	worker.onmessage = (e) => {
+		if (e.data.type !== 'result') return;
+		busy = false;
+		spare = e.data.pixels;
+		const now = performance.now();
+		const t = now / 1000;
+		e.data.list.forEach((det) => {
+			const h = holders[det.id];
+			if (!h || !det.pose) return;
+			trackUpdates++;
+			const R = det.pose.R; // po stĺpcoch
+			const tv = det.pose.t;
+			m.set(
+				R[0][0], R[1][0], R[2][0], tv[0],
+				R[0][1], R[1][1], R[2][1], tv[1],
+				R[0][2], R[1][2], R[2][2], tv[2],
+				0, 0, 0, 1,
+			);
+			m.premultiply(F).multiply(F);
+			m.decompose(p, q, s);
+			const wasVisible = h.holder.visible;
+			if (!wasVisible) {
+				h.pos.reset();
+				h.rot.reset();
+				h.q.set(0, 0, 0, 1);
+			}
+			if (q.dot(h.q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+			const fp = h.pos.filter([p.x / h.unit, p.y / h.unit, p.z / h.unit], t);
+			const fq = h.rot.filter([q.x, q.y, q.z, q.w], t);
+			p.set(fp[0] * h.unit, fp[1] * h.unit, fp[2] * h.unit);
+			q.set(fq[0], fq[1], fq[2], fq[3]).normalize();
+			h.q.copy(q);
+			h.holder.matrix.compose(p, q, s.set(1, 1, 1));
+			h.holder.visible = true;
+			h.last = now;
+			if (!wasVisible) onFound(h.index, h.plane);
+		});
+		sendFrame();
+	};
+
+	renderer.setAnimationLoop(() => {
+		const now = performance.now();
+		Object.values(holders).forEach((h) => {
+			// Značka sa stratila (zakrytá, mimo záberu) dlhšie ako 0,4 s.
+			if (h.holder.visible && now - h.last > 400) {
+				h.holder.visible = false;
+				if (current === h.index) onLost();
+			}
+			fadePlane(h.index, h.plane);
+		});
+		sendFrame();
+		renderer.render(scene, camera);
+	});
+
+	show('scan');
+	track('start');
+	if (params.has('ladenie')) tuningPanel();
+}
+
 /** iOS: povolenie pohybových senzorov sa musí vyžiadať priamo pri ťuknutí, inak ho Safari zamietne. */
 function requestMotion() {
 	const asks = [window.DeviceOrientationEvent, window.DeviceMotionEvent]
@@ -705,6 +1005,14 @@ async function start() {
 	}
 	if (ENGINE === 'tracear') {
 		startTracear();
+		return;
+	}
+	if (ENGINE === 'encantar') {
+		startEncantar();
+		return;
+	}
+	if (ENGINE === 'apriltag') {
+		startApriltag();
 		return;
 	}
 

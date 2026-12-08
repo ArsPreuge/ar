@@ -154,6 +154,9 @@ body.is-tracking .screen--scan { opacity: 0; transition: opacity .25s ease; }
 	transition: opacity .3s ease, transform .3s ease;
 }
 .hud.is-visible { opacity: 1; transform: none; }
+/* encantar.js: vodoznak knižnice vľavo dole musí ostať viditeľný (GPLv3 §7b). */
+body.is-encantar .hud { bottom: calc(60px + var(--safe-b)); }
+body.is-encantar .ar-stage { z-index: 0 !important; } /* encantar si dáva z-index 1e9, ovládanie musí byť nad ním */
 .hud__info { flex: 1; min-width: 0; }
 .hud__title {
 	display: block;
