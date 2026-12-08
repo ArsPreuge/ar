@@ -176,7 +176,9 @@ function ars_ar_render_metabox( $post ) {
 			<input type="text" class="regular-text" name="ars_link_text" value="<?php echo esc_attr( $w['link_text'] ); ?>" placeholder="Viac o diele"></label>
 	</p>
 	<?php
-	ars_ar_render_tag_fields( $post );
+	if ( 'apriltag' === ars_ar_setting( 'engine' ) ) {
+		ars_ar_render_tag_fields( $post );
+	}
 }
 
 add_action( 'add_meta_boxes', function () {

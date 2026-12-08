@@ -41,6 +41,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 					<label>Adresa „viac o diele“<input type="url" name="ars_link" value="<?php echo esc_attr( $ars_w['link'] ); ?>" placeholder="https://"></label>
 					<label>Text tlačidla<input type="text" name="ars_link_text" value="<?php echo esc_attr( $ars_w['link_text'] ); ?>" placeholder="Viac o diele"></label>
 				</details>
+				<?php if ( 'apriltag' === ars_ar_setting( 'engine' ) ) : ?>
 				<details>
 					<summary>Značka AprilTag</summary>
 					<label>Skutočná šírka diela (cm)<input type="number" name="ars_width_cm" min="1" step="any" value="<?php echo $ars_tag['width'] ? esc_attr( $ars_tag['width'] ) : ''; ?>"></label>
@@ -50,6 +51,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 						<p class="bx-hint">Značka č. <?php echo esc_html( $ars_tag['id'] ); ?> · <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_tag&post=' . $post->ID ), 'ars_ar_tag' ) ); ?>" target="_blank">na tlač</a></p>
 					<?php endif; ?>
 				</details>
+				<?php endif; ?>
 				<label class="bx-check"><input type="checkbox" data-checker> Šachovnica namiesto fotky (lepšie vidno priehľadnosť)</label>
 				<?php if ( $post->ID ) : ?>
 					<p><a class="bx-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ars_ar_studio_delete&dielo=' . $post->ID ), 'ars_ar_studio_delete_' . $post->ID ) ); ?>" onclick="return confirm('Presunúť dielo do koša?')">Zmazať dielo</a></p>

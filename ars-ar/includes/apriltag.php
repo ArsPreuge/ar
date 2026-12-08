@@ -99,6 +99,10 @@ add_action( 'save_post_' . ARS_AR_CPT, function ( $post_id ) {
 	if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
 		return;
 	}
+	if ( ! isset( $_POST['ars_tag_size'] ) ) { // Polia značky sú skryté (engine nie je AprilTag): nič neprepisuj.
+		ars_ar_assign_tag_id( $post_id );
+		return;
+	}
 	$width = isset( $_POST['ars_width_cm'] ) ? (float) $_POST['ars_width_cm'] : 0;
 	$size  = isset( $_POST['ars_tag_size'] ) ? (float) $_POST['ars_tag_size'] : 10;
 	$place = isset( $_POST['ars_tag_place'] ) ? sanitize_key( wp_unslash( $_POST['ars_tag_place'] ) ) : 'left';
