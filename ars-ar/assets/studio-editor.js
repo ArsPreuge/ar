@@ -336,7 +336,15 @@ function init(form) {
 
 	/* ---------- Panel nastavení vrstvy ---------- */
 
-	function fillPanel() {
+	// Modrá výplň tenkých posuvníkov (podiel hodnoty v --p).
+	function paintRange(el) {
+		const min = +el.min || 0, max = el.max === '' ? 100 : +el.max;
+		el.style.setProperty('--p', `${max > min ? ((+el.value - min) / (max - min)) * 100 : 0}%`);
+	}
+	const paintRanges = () => qa('.bx-side input[type=range]').forEach(paintRange);
+	document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('.bx-side input[type=range]')) paintRange(e.target); });
+	function fillPanel() { fillPanelInner(); paintRanges(); }
+	function fillPanelInner() {
 		const l = sel();
 		if (!l) return;
 		const set = (el, v) => { if (el && document.activeElement !== el) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
