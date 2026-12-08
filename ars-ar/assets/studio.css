@@ -389,3 +389,6 @@ body.ars-studio .st-folder:hover { background: rgba(255,255,255,.8); }
 .st-tile { background: transparent; }
 .st-tile .st-thumb { padding-bottom: 75%; border-radius: 14px 14px 0 0; }
 .st-tile .st-tile__body { position: relative; height: 64px; box-sizing: border-box; background: rgba(255,255,255,.6); border-radius: 0 0 14px 14px; }
+.st-tile:not(.st-tile--add) { border: 1px solid rgba(255,255,255,.75); box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+.st-tile:not(.st-tile--add) .st-thumb { border-radius: 13px 13px 0 0; }
+.st-tile:not(.st-tile--add) .st-tile__body { border-radius: 0 0 13px 13px; }

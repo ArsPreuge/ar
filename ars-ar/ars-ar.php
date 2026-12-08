@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       AR Galéria
  * Description:       Rozšírená realita bez aplikácie: jedna adresa, kamera rozpozná dielo a prehrá k nemu video. Správa diel a štatistiky priamo vo WordPresse.
- * Version:           0.26.7
+ * Version:           0.26.8
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Ars Preuge
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ARS_AR_VERSION', '0.26.7' );
+define( 'ARS_AR_VERSION', '0.26.8' );
 define( 'ARS_AR_DB_VERSION', '1' );
 define( 'ARS_AR_FILE', __FILE__ );
 define( 'ARS_AR_DIR', plugin_dir_path( __FILE__ ) );
