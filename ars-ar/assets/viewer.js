@@ -489,7 +489,7 @@ async function start8w() {
 	// zvládne SLAM bez oneskorenia. Veľká odchýlka (dielo sa naozaj posunulo, SLAM sa zmýlil) sa dorovná hneď.
 	const qs = new URLSearchParams(location.search);
 	const LOCK = qs.get('zamok') !== '0';
-	const LOCK_TAU = Math.max(0.05, parseFloat(qs.get('pokoj')) || 1.2); // s, čím viac, tým pokojnejšie
+	const LOCK_TAU = Math.max(0.05, parseFloat(qs.get('pokoj')) || 2.5); // s, čím viac, tým pokojnejšie
 	const SNAP_POS = 0.12; // v šírkach diela
 	const SNAP_ANG = 10 * Math.PI / 180;
 	const tmpV = new THREE.Vector3();
@@ -523,8 +523,9 @@ async function start8w() {
 				h.s = unit;
 			} else {
 				const dt = Math.min(0.2, Math.max(0.001, t - (h.t || t)));
-				// Malé odchýlky (šum) sa priemerujú pomaly, stredné (posun SLAM) rýchlejšie.
-				const rel = Math.max(err / 0.02, ang / (1.5 * Math.PI / 180));
+				// Šum rozpoznávania (do ~3 % šírky, ~2,5°) sa priemeruje pomaly a rovnomerne,
+				// až väčšie odchýlky (posun SLAM) zrýchlia dorovnanie.
+				const rel = Math.max(0, err - 0.03) / 0.02 + Math.max(0, ang - 2.5 * Math.PI / 180) / (1.5 * Math.PI / 180);
 				const a = 1 - Math.exp(-dt * (1 + rel * rel) / LOCK_TAU);
 				h.holder.position.lerp(tmpV, a);
 				h.holder.quaternion.slerp(tmpQ, a);
