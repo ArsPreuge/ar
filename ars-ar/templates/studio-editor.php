@@ -26,7 +26,7 @@ $ars_tag    = ars_ar_get_tag( $post->ID );
 		?>
 		<a class="bx-back" href="<?php echo esc_url( ars_ar_studio_url( $ars_folder ? array( 'priecinok' => $ars_folder ) : array() ) ); ?>" title="Späť na diela"><i data-ic="back"></i></a>
 		<input type="text" name="post_title" class="bx-title" value="<?php echo esc_attr( $post->post_title ); ?>" placeholder="Názov diela" required>
-		<label class="bx-switch" title="Dielo je aktívne v galérii"><input type="checkbox" name="ars_active" value="1" <?php checked( $ars_w['active'] ); ?>><span></span> Naživo</label>
+		<input type="hidden" name="ars_active" value="1"><?php // Dielo zo štúdia je vždy aktívne (prepínač Naživo Tomáš nechcel). ?>
 		<span class="bx-dirty" data-dirty hidden>Neuložené zmeny</span>
 		<button type="submit" class="bx-save">Uložiť</button>
 	</header>
