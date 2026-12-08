@@ -256,4 +256,4 @@ body.is-editor { overflow: hidden; }
 .st-tile[draggable=true] { cursor: grab; }
 body.is-dragging .st-tile { opacity: .85; }
 .st-tip { color: var(--mute); font-size: 13px; margin-top: 18px; }
-.st-head h1 .st-crumbs__cur { font-weight: 300; color: var(--ink); font-size: inherit; margin: 0; }
+.st-head h1 .st-crumbs__cur { font-weight: 300; color: var(--ink); font-size: 20px; margin: 0; }
