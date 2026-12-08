@@ -41,7 +41,7 @@ function init(form) {
 		crop: [0, 0, 0, 0], p: [0, 0, 0], r: [0, 0, 0], s: [1, 1], chroma: { ...CHROMA_DEFAULTS, on: false },
 		visible: true, locked: false, fade: true, sound: false, loop: false, start: 0,
 	});
-	layers = layers.map((l) => ({ ...defaults(l.type), ...l, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}), extra: ((l.chroma && l.chroma.extra) || []).map((c) => normExtra(c, l.chroma)) } }));
+	layers = layers.map((l) => ({ ...defaults(l.type), ...l, alpha: 100, chroma: { ...CHROMA_DEFAULTS, ...(l.chroma || {}), extra: ((l.chroma && l.chroma.extra) || []).map((c) => normExtra(c, l.chroma)) } }));
 
 	/* ---------- Three.js ---------- */
 
@@ -355,17 +355,14 @@ function init(form) {
 		const box = q('[data-extra]');
 		if (box.children.length !== extra.length) {
 			const sl = (i, k, t) => `<label>${t} <output data-extra-out="${k}" data-i="${i}"></output><input type="range" min="0" max="100" data-extra-f="${k}" data-i="${i}"></label>`;
-			box.innerHTML = extra.map((c, i) => `<div class="bx-key"><div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>${sl(i, 'tol', 'Tolerancia')}${sl(i, 'soft', 'Mäkkosť okraja')}${sl(i, 'spill', 'Potlačiť presvit farby')}</div>`).join('');
+			box.innerHTML = extra.map((c, i) => `<div class="bx-key"><div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>${sl(i, 'alpha', 'Priehľadnosť')}${sl(i, 'tol', 'Tolerancia')}${sl(i, 'soft', 'Mäkkosť okraja')}${sl(i, 'spill', 'Potlačiť presvit farby')}</div>`).join('');
 		}
 		extra.forEach((c, i) => {
 			set(q(`[data-extra-color="${i}"]`), c.color);
-			['tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
+			['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
 		});
 		q('[data-act="add-color"]').hidden = extra.length >= 3;
-		const alpha = l.alpha == null ? 100 : l.alpha;
-		set(q('[data-alpha]'), alpha);
-		q('[data-out="alpha"]').textContent = alpha;
-		['tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
+		['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
 		set(q('[data-l="sound"]'), l.sound);
 		set(q('[data-l="loop"]'), l.loop);
 		set(q('[data-l="fade"]'), l.fade);
@@ -452,17 +449,6 @@ function init(form) {
 		save();
 		fillPanel();
 	});
-	const alphaEl = q('[data-alpha]');
-	alphaEl.addEventListener('pointerdown', pushUndo);
-	alphaEl.addEventListener('input', () => {
-		const l = sel();
-		if (!l) return;
-		l.alpha = parseInt(alphaEl.value, 10);
-		syncLayer(l);
-		save();
-		q('[data-out="alpha"]').textContent = l.alpha;
-	});
-
 	qa('[data-l]').forEach((el) => {
 		el.addEventListener('focus', pushUndo);
 		el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {

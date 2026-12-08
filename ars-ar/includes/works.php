@@ -93,6 +93,7 @@ function ars_ar_sanitize_chroma( $in ) {
 		};
 		$extra[] = array(
 			'color' => $hx,
+			'alpha' => isset( $c['alpha'] ) && is_numeric( $c['alpha'] ) ? max( 0, min( 100, (int) round( $c['alpha'] ) ) ) : $num( 'alpha', 100 ),
 			'tol'   => $n( 'tol' ),
 			'soft'  => $n( 'soft' ),
 			'spill' => $n( 'spill' ),
@@ -102,6 +103,7 @@ function ars_ar_sanitize_chroma( $in ) {
 		'on'    => ! empty( $in['on'] ),
 		'color' => $color ? $color : '#00b140',
 		'extra' => $extra,
+		'alpha' => $num( 'alpha', 100 ),
 		'tol'   => $num( 'tol', 18 ),
 		'soft'  => $num( 'soft', 10 ),
 		'spill' => $num( 'spill', 50 ),

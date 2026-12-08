@@ -4,14 +4,14 @@
  * Súbor zámerne neimportuje three.js – pracuje s ľubovoľným MeshBasicMaterial.
  */
 
-export const CHROMA_DEFAULTS = { on: false, color: '#00b140', extra: [], tol: 18, soft: 10, spill: 50 };
+export const CHROMA_DEFAULTS = { on: false, color: '#00b140', extra: [], tol: 18, soft: 10, spill: 50, alpha: 100 };
 export const CHROMA_MAX_EXTRA = 3;
 
 /** Ďalšia farba: { color, tol, soft, spill }. Staršie uloženia mali len hex – nastavenia zdedí od hlavnej farby. */
 export function normExtra(c, base) {
 	const b = { ...CHROMA_DEFAULTS, ...(base || {}) };
 	const o = typeof c === 'string' ? { color: c } : { ...(c || {}) };
-	return { color: o.color || '#ffffff', tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
+	return { color: o.color || '#ffffff', alpha: o.alpha ?? b.alpha, tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
 }
 
 export function hexToRgb(hex) {
@@ -32,6 +32,8 @@ uniform float arsOn;
 uniform float arsTol;
 uniform float arsSoft;
 uniform float arsSpill;
+uniform float arsAmt;
+uniform float arsKAmt[3];
 uniform float arsKTol[3];
 uniform float arsKSoft[3];
 uniform float arsKSpill[3];
@@ -57,7 +59,8 @@ if ( arsOn > 0.5 ) {
 	vec3 arsD = arsY - arsYCC( arsKey );
 	arsD.x *= 0.5; // jas váži menej ako farba – tiene na pozadí sa odstránia tiež
 	float arsDist = length( arsD );
-	float arsAlpha = smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist );
+	// Priehľadnosť farby: 100 % = farba úplne zmizne, menej = len presvitá.
+	float arsAlpha = 1.0 - arsAmt * ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist ) );
 	// Potlačenie presvitania: okraje, ktoré nesú odtieň odstraňovanej farby, sa odfarbia.
 	float arsSp = ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.15, arsDist ) ) * arsSpill;
 	// Ďalšie farby, každá s vlastnou toleranciou, mäkkosťou a presvitom.
@@ -66,7 +69,7 @@ if ( arsOn > 0.5 ) {
 			vec3 arsE = arsY - arsYCC( arsKeys[ i ] );
 			arsE.x *= 0.5;
 			float arsDi = length( arsE );
-			arsAlpha = min( arsAlpha, smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.0001, arsDi ) );
+			arsAlpha = min( arsAlpha, 1.0 - arsKAmt[ i ] * ( 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.0001, arsDi ) ) );
 			arsSp = max( arsSp, ( 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.15, arsDi ) ) * arsKSpill[ i ] );
 		}
 	}
@@ -90,6 +93,8 @@ function toUniformValues(opts) {
 		arsTol: (Number(o.tol) / 100) * 0.6,
 		arsSoft: (Number(o.soft) / 100) * 0.3,
 		arsSpill: Number(o.spill) / 100,
+		arsAmt: Number(o.alpha ?? 100) / 100,
+		arsKAmt: [0, 1, 2].map((i) => Number(at(i).alpha) / 100),
 		arsKTol: [0, 1, 2].map((i) => (Number(at(i).tol) / 100) * 0.6),
 		arsKSoft: [0, 1, 2].map((i) => (Number(at(i).soft) / 100) * 0.3),
 		arsKSpill: [0, 1, 2].map((i) => Number(at(i).spill) / 100),
