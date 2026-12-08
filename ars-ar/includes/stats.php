@@ -147,12 +147,12 @@ function ars_ar_stats( $days ) {
 	), ARRAY_A );
 	// Len existujúce diela – zmazané (aj v koši) sa v štatistikách diel nezobrazujú.
 	$works = array_values( array_filter( (array) $works, function ( $r ) {
-		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] );
+		return ARS_AR_CPT === get_post_type( (int) $r['work_id'] ) && 'trash' !== get_post_status( (int) $r['work_id'] ) && current_user_can( 'edit_post', (int) $r['work_id'] );
 	} ) );
 	// Doplniť aj diela bez rozpoznaní v tomto období (s nulami), aby bol zoznam úplný.
 	$seen = array_map( 'intval', wp_list_pluck( $works, 'work_id' ) );
 	foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) ) as $id ) {
-		if ( ! in_array( (int) $id, $seen, true ) ) {
+		if ( ! in_array( (int) $id, $seen, true ) && current_user_can( 'edit_post', (int) $id ) ) {
 			$works[] = array( 'work_id' => $id, 'found' => 0, 'viewers' => 0, 'seconds' => 0, 'views' => 0, 'completed' => 0 );
 		}
 	}
