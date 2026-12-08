@@ -151,9 +151,6 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<button type="button" data-view="preview">Náhľad</button>
 				</div>
 			</div>
-			<div class="bx-bottom">
-				<button type="button" class="bx-chip" data-act="select-work"><span data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span>Dielo</button>
-			</div>
 			<div class="bx-timeline">
 				<button type="button" data-act="play" title="Prehrať"><i data-ic="play"></i></button>
 				<button type="button" data-act="stop" title="Zastaviť"><i data-ic="stop"></i></button>
@@ -167,6 +164,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 		<aside class="bx-side bx-layers">
 			<h3>Vrstvy</h3>
 			<ol class="bx-list" data-list></ol>
+			<button type="button" class="bx-item bx-item--work" data-act="select-work" title="Fotka diela – podklad pod všetkými vrstvami"><span class="bx-item__thumb" data-chip-img><?php if ( $ars_target ) : ?><img src="<?php echo esc_url( $ars_target['url'] ); ?>" alt=""><?php endif; ?></span><span class="bx-item__name">Dielo</span></button>
 			<div class="bx-add">
 				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
 				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>

@@ -262,6 +262,8 @@ function init(form) {
 	const list = q('[data-list]');
 	function renderList() {
 		list.innerHTML = '';
+		const workItem = q('.bx-item--work');
+		if (workItem) workItem.classList.toggle('is-selected', !selected);
 		// Hore v zozname = vpredu = posledná v poli.
 		[...layers].reverse().forEach((l) => {
 			const li = document.createElement('li');
