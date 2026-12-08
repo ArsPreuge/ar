@@ -20,6 +20,23 @@ function init(form) {
 	const qa = (sel) => Array.from(form.querySelectorAll(sel));
 	const setIcon = (el, name) => { if (el) el.innerHTML = icon(name); };
 	document.querySelectorAll('[data-ic]').forEach((el) => { el.outerHTML = icon(el.dataset.ic); });
+	// Šírka poľa s názvom podľa textu (Safari nepozná field-sizing).
+	(() => {
+		const t = document.querySelector('.bx-title');
+		if (!t || CSS.supports('field-sizing', 'content')) return;
+		const m = document.createElement('span');
+		m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;';
+		document.body.appendChild(m);
+		const fit = () => {
+			const cs = getComputedStyle(t);
+			m.style.font = cs.font;
+			m.style.letterSpacing = cs.letterSpacing;
+			m.textContent = t.value || t.placeholder;
+			t.style.width = `${m.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4}px`;
+		};
+		t.addEventListener('input', fit);
+		fit();
+	})();
 	const stage = q('[data-stage]');
 	const layersInput = q('[name="ars_layers"]');
 	const deg = Math.PI / 180;
