@@ -549,6 +549,7 @@ function init(form) {
 		const l = sel();
 		switch (act) {
 		case 'undo': undo(); break;
+		case 'add-layer': pickMedia('any', (a) => addLayer(a.type === 'image' ? 'image' : 'video', a)); break;
 		case 'add-video': pickMedia('video', (a) => addLayer('video', a)); break;
 		case 'add-image': pickMedia('image', (a) => addLayer('image', a)); break;
 		case 'pick-target': pickMedia('image', setTargetFromAttachment); break;
@@ -692,20 +693,22 @@ function init(form) {
 	function pickMedia(type, done) {
 		if (!window.wp || !wp.media) { message('Knižnica médií sa nenačítala. Obnov stránku.'); return; }
 		frames[type] = frames[type] || wp.media({
-			title: type === 'image' ? 'Vyber obrázok' : 'Vyber video',
+			title: type === 'image' ? 'Vyber obrázok' : type === 'video' ? 'Vyber video' : 'Vyber video alebo obrázok',
 			button: { text: 'Použiť' },
-			library: { type },
+			library: { type: type === 'any' ? ['video', 'image'] : type },
 			multiple: false,
 		});
 		frames[type].off('select');
 		frames[type].on('select', () => {
 			const a = frames[type].state().get('selection').first().toJSON();
-			if (type === 'video' && a.filesizeInBytes > 25 * 1024 * 1024) {
+			if (a.type === 'video' && a.filesizeInBytes > 25 * 1024 * 1024) {
 				window.alert(`Video má ${Math.round(a.filesizeInBytes / 1048576)} MB. Na mobilných dátach sa bude dlho načítavať – odporúčame do 20 MB.`);
 			}
 			done(a);
 		});
 		frames[type].open();
+		// Vždy otvoriť knižnicu, nie záložku nahrávania.
+		try { frames[type].content.mode('browse'); } catch (e) { /* staršie WP */ }
 	}
 
 	function setTargetFromAttachment(a) {

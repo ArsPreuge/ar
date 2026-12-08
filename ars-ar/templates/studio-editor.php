@@ -172,8 +172,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 			<button type="button" class="bx-item bx-item--work" data-act="select-work" title="Predloha – fotka, podľa ktorej kamera dielo rozpozná"><span class="bx-item__thumb" data-chip-img<?php if ( $ars_target ) : ?> style="background-image:url('<?php echo esc_url( $ars_target['url'] ); ?>')"<?php endif; ?>></span><span class="bx-item__name">Predloha</span></button>
 			<ol class="bx-list" data-list></ol>
 			<div class="bx-add">
-				<button type="button" class="bx-btn" data-act="add-video">+ Video</button>
-				<button type="button" class="bx-btn" data-act="add-image">+ Obrázok</button>
+				<button type="button" class="bx-btn bx-btn--add" data-act="add-layer">+ Pridať vrstvu</button>
 			</div>
 		</aside>
 	</div>
