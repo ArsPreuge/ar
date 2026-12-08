@@ -73,6 +73,9 @@ function ars_ar_render_settings_page() {
 					<input type="hidden" name="action" value="ars_ar_settings">
 					<?php if ( ! empty( $GLOBALS['ars_ar_in_studio'] ) ) : ?><input type="hidden" name="studio" value="1"><?php endif; ?>
 					<?php wp_nonce_field( 'ars_ar_settings' ); ?>
+					<?php $ars_ro = ! current_user_can( 'manage_options' ); ?>
+					<?php if ( $ars_ro ) : ?><p class="description">Nastavenia môže meniť len správca webu.</p><?php endif; ?>
+					<fieldset <?php disabled( $ars_ro ); ?> style="border:0;margin:0;padding:0;min-width:0">
 					<table class="form-table" role="presentation">
 						<tr><th><label for="ars-slug">Adresa</label></th>
 							<td><code><?php echo esc_html( home_url( '/' ) ); ?></code><input id="ars-slug" name="slug" value="<?php echo esc_attr( $s['slug'] ); ?>" class="small-text" style="width:10em"></td></tr>
@@ -114,7 +117,8 @@ function ars_ar_render_settings_page() {
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>
-					<p class="submit"><button type="submit" class="button button-primary">Uložiť</button></p>
+					</fieldset>
+					<?php if ( ! $ars_ro ) : ?><p class="submit"><button type="submit" class="button button-primary">Uložiť</button></p><?php endif; ?>
 				</form>
 			</section>
 		</div>

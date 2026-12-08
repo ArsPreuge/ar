@@ -51,7 +51,7 @@ add_action( 'template_redirect', function () {
 	if ( $can && in_array( $page, array( 'statistiky', 'nastavenia' ), true ) ) {
 		wp_enqueue_style( 'ars-ar-admin', ARS_AR_URL . 'assets/admin.css', array(), ARS_AR_VERSION );
 	}
-	if ( $can && 'nastavenia' === $page && current_user_can( 'manage_options' ) ) {
+	if ( $can && 'nastavenia' === $page ) {
 		wp_enqueue_script( 'ars-ar-qrcode', ARS_AR_URL . 'assets/vendor/qrcode.js', array(), '1.4.4', true );
 		wp_enqueue_script( 'ars-ar-qr', ARS_AR_URL . 'assets/qr.js', array( 'ars-ar-qrcode' ), ARS_AR_VERSION, true );
 	}

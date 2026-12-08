@@ -10,9 +10,6 @@ $can     = is_user_logged_in() && current_user_can( 'edit_posts' );
 $edit_id = isset( $_GET['dielo'] ) ? sanitize_key( wp_unslash( $_GET['dielo'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 $editing = $can && '' !== $edit_id;
 $page    = isset( $_GET['stranka'] ) ? sanitize_key( wp_unslash( $_GET['stranka'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-if ( 'nastavenia' === $page && ! current_user_can( 'manage_options' ) ) {
-	$page = '';
-}
 if ( ! in_array( $page, array( 'statistiky', 'nastavenia' ), true ) || $editing ) {
 	$page = '';
 }
@@ -46,9 +43,7 @@ if ( $editing && ! $post ) {
 		<nav class="st-nav">
 			<a href="<?php echo esc_url( ars_ar_studio_url() ); ?>" class="<?php echo '' === $page ? 'is-active' : ''; ?>">Diela</a>
 			<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'statistiky' ) ) ); ?>" class="<?php echo 'statistiky' === $page ? 'is-active' : ''; ?>">Štatistiky</a>
-			<?php if ( current_user_can( 'manage_options' ) ) : ?>
-				<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'nastavenia' ) ) ); ?>" class="<?php echo 'nastavenia' === $page ? 'is-active' : ''; ?>">Nastavenia</a>
-			<?php endif; ?>
+			<a href="<?php echo esc_url( ars_ar_studio_url( array( 'stranka' => 'nastavenia' ) ) ); ?>" class="<?php echo 'nastavenia' === $page ? 'is-active' : ''; ?>">Nastavenia</a>
 			<span class="st-sep"></span>
 			<a href="<?php echo esc_url( wp_logout_url( ars_ar_studio_url() ) ); ?>">Odhlásiť</a>
 		</nav>
