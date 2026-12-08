@@ -40,6 +40,111 @@ track('visit');
 
 function show(name) {
 	document.querySelectorAll('[data-screen]').forEach((el) => el.classList.toggle('is-visible', el.dataset.screen === name));
+	if (name === 'scan') setTimeout(initCameraControls, 300);
+}
+
+/* ---------- Zoom a ostrenie kamery ---------- */
+
+let camTrack = null;
+let camControlsDone = false;
+
+/** Zachytí video stopu, ktorú si vyžiada engine (aj 8th Wall), aby sme mohli meniť zoom a ostrenie. */
+function captureCamera() {
+	const md = navigator.mediaDevices;
+	if (!md || !md.getUserMedia || md.__arsCap) return;
+	const orig = md.getUserMedia.bind(md);
+	md.getUserMedia = async (c) => {
+		const s = await orig(c);
+		if (c && c.video) {
+			const t = s.getVideoTracks()[0];
+			if (t) camTrack = t;
+		}
+		return s;
+	};
+	md.__arsCap = true;
+}
+
+function liveTrack() {
+	return camTrack && camTrack.readyState === 'live' ? camTrack : null;
+}
+
+async function setZoom(z) {
+	const t = liveTrack();
+	if (!t) return;
+	try { await t.applyConstraints({ advanced: [{ zoom: z }] }); } catch (e) { /* nepodporované */ }
+}
+
+function initCameraControls() {
+	if (camControlsDone) return;
+	const t = liveTrack();
+	if (!t) return;
+	camControlsDone = true;
+	const caps = t.getCapabilities ? t.getCapabilities() : {};
+	const qs = new URLSearchParams(location.search);
+	const stage = document.getElementById('ar') || document.body;
+
+	// Ťuknutie = zaostriť na miesto (kde to telefón dovolí).
+	if (caps.focusMode || caps.pointsOfInterest) {
+		let back = null;
+		stage.addEventListener('click', async (ev) => {
+			const tr = liveTrack();
+			if (!tr || ev.target.closest('button, a')) return;
+			const x = ev.clientX / innerWidth, y = ev.clientY / innerHeight;
+			const c = { pointsOfInterest: [{ x, y }] };
+			if (caps.focusMode && caps.focusMode.includes('single-shot')) c.focusMode = 'single-shot';
+			try { await tr.applyConstraints({ advanced: [c] }); } catch (e) { /* nič */ }
+			const ring = document.createElement('div');
+			ring.className = 'focus-ring';
+			ring.style.left = ev.clientX + 'px';
+			ring.style.top = ev.clientY + 'px';
+			document.body.appendChild(ring);
+			setTimeout(() => ring.remove(), 900);
+			// Po chvíli späť na plynulé ostrenie, aby kamera sledovala dielo.
+			clearTimeout(back);
+			if (caps.focusMode && caps.focusMode.includes('continuous')) {
+				back = setTimeout(() => { const tt = liveTrack(); if (tt) tt.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); }, 4000);
+			}
+		});
+	}
+
+	if (!caps.zoom || !(caps.zoom.max > caps.zoom.min)) return;
+	const zMin = caps.zoom.min, zMax = Math.min(caps.zoom.max, 10);
+	const clamp = (z) => Math.max(zMin, Math.min(zMax, z));
+	let zoom = clamp(parseFloat(qs.get('zoom')) > 1 ? parseFloat(qs.get('zoom')) : (cfg.zoom || 1));
+	if (zoom !== 1) setZoom(zoom);
+	if (!cfg.zoomUi && !qs.has('zoom')) return;
+
+	const box = document.createElement('div');
+	box.className = 'zoomctl';
+	const steps = [1, 2, 3, 5].filter((z) => z >= zMin && z <= zMax);
+	const mark = () => box.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', Math.abs(parseFloat(b.dataset.z) - zoom) < 0.05));
+	steps.forEach((z) => {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.dataset.z = z;
+		b.textContent = z + '×';
+		b.addEventListener('click', (ev) => { ev.stopPropagation(); zoom = z; setZoom(z); mark(); label(); });
+		box.appendChild(b);
+	});
+	const lab = document.createElement('span');
+	box.appendChild(lab);
+	const label = () => { lab.textContent = steps.some((z) => Math.abs(z - zoom) < 0.05) ? '' : zoom.toFixed(1) + '×'; };
+	document.body.appendChild(box);
+	mark();
+	label();
+
+	// Približovanie dvoma prstami.
+	let pinch = null;
+	const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+	addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = { d: dist(e), z: zoom }; }, { passive: true });
+	addEventListener('touchmove', (e) => {
+		if (!pinch || e.touches.length !== 2) return;
+		zoom = clamp(pinch.z * dist(e) / pinch.d);
+		setZoom(zoom);
+		mark();
+		label();
+	}, { passive: true });
+	addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; }, { passive: true });
 }
 
 function fail(message) {
@@ -1239,6 +1344,7 @@ function requestMotion() {
 let motionPermission = Promise.resolve(true);
 
 async function start() {
+	captureCamera();
 	if (ENGINE === '8thwall') motionPermission = requestMotion();
 	show('loading');
 	unlockVideo();

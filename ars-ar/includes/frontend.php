@@ -79,6 +79,8 @@ function ars_ar_viewer_config() {
 		'xr8'     => ARS_AR_URL . 'assets/vendor/8thwall/xr.js',
 		'works'   => $works,
 		'sound'   => (bool) $s['sound'],
+		'zoomUi'  => ! empty( $s['zoom_ui'] ),
+		'zoom'    => isset( $s['zoom'] ) ? (float) $s['zoom'] : 1,
 		'tracking' => ars_ar_tracking_params(),
 		'camera'   => $s['camera'],
 		'track'   => ! ( $s['skip_admins'] && current_user_can( 'edit_posts' ) ),

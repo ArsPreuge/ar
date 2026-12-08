@@ -18,6 +18,8 @@ function ars_ar_defaults() {
 		'track_cutoff' => 1,
 		'track_beta'   => 2,
 		'track_snap'   => 150,
+		'zoom_ui'      => 0,
+		'zoom'         => 1,
 	);
 }
 

@@ -24,6 +24,8 @@ add_action( 'admin_post_ars_ar_settings', function () {
 		'track_cutoff' => max( 0.01, min( 10, (float) ( $_POST['track_cutoff'] ?? 1 ) ) ),
 		'track_beta'   => max( 0, min( 50, (float) ( $_POST['track_beta'] ?? 2 ) ) ),
 		'track_snap'   => max( 0, min( 1000, (float) ( $_POST['track_snap'] ?? 150 ) ) ),
+		'zoom_ui'      => empty( $_POST['zoom_ui'] ) ? 0 : 1,
+		'zoom'         => max( 1, min( 10, (float) ( $_POST['zoom'] ?? 1 ) ) ),
 	);
 	update_option( 'ars_ar_settings', $new );
 	if ( $old['slug'] !== $new['slug'] ) {
@@ -114,6 +116,10 @@ function ars_ar_render_settings_page() {
 								<option value="fhd" <?php selected( $s['camera'], 'fhd' ); ?>>Full HD 1920×1080 – najostrejší obraz, viac zaťaží mobil</option>
 							</select>
 							<p class="description">Vyššie rozlíšenie = ostrejší obraz aj presnejšie sledovanie, ale rozpoznávanie spracúva viac bodov. Ak v režime ladenia klesne pod 15 snímok/s, zvoľ nižšie.</p></td></tr>
+						<tr><th>Kamera</th>
+							<td><label><input type="checkbox" name="zoom_ui" value="1" <?php checked( $s['zoom_ui'] ); ?>> Diváci môžu približovať (tlačidlá 1× 2× 3× a dvoma prstami)</label>
+							<p><label>Priblíženie na začiatku <input type="number" name="zoom" min="1" max="10" step="0.1" value="<?php echo esc_attr( $s['zoom'] ); ?>" style="width:5em">×</label></p>
+							<p class="description">Ťuknutím do obrazu divák zaostrí na to miesto. Zoom ide len tam, kde ho telefón webu dovolí (iPhone so Safari, Chrome na Androide). Vyskúšať bez zmeny nastavení: <code>/ar/?zoom=1</code></p></td></tr>
 						<tr><th>Štatistiky</th>
 							<td><label><input type="checkbox" name="skip_admins" value="1" <?php checked( $s['skip_admins'] ); ?>> Nepočítať moje návštevy (prihlásení administrátori)</label></td></tr>
 					</table>
