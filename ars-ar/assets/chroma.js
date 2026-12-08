@@ -4,14 +4,14 @@
  * Súbor zámerne neimportuje three.js – pracuje s ľubovoľným MeshBasicMaterial.
  */
 
-export const CHROMA_DEFAULTS = { on: false, color: '#00b140', extra: [], tol: 18, soft: 10, spill: 50, alpha: 100 };
+export const CHROMA_DEFAULTS = { on: false, color: '#00b140', extra: [], tol: 18, soft: 10, spill: 50, show: 0 };
 export const CHROMA_MAX_EXTRA = 3;
 
 /** Ďalšia farba: { color, tol, soft, spill }. Staršie uloženia mali len hex – nastavenia zdedí od hlavnej farby. */
 export function normExtra(c, base) {
 	const b = { ...CHROMA_DEFAULTS, ...(base || {}) };
 	const o = typeof c === 'string' ? { color: c } : { ...(c || {}) };
-	return { color: o.color || '#ffffff', alpha: o.alpha ?? b.alpha, tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
+	return { color: o.color || '#ffffff', show: o.show ?? b.show, tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
 }
 
 export function hexToRgb(hex) {
@@ -59,18 +59,21 @@ if ( arsOn > 0.5 ) {
 	vec3 arsD = arsY - arsYCC( arsKey );
 	arsD.x *= 0.5; // jas váži menej ako farba – tiene na pozadí sa odstránia tiež
 	float arsDist = length( arsD );
-	// Priehľadnosť farby: 100 % = farba úplne zmizne, menej = len presvitá.
-	float arsAlpha = 1.0 - arsAmt * ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist ) );
+	// Priehľadnosť farby: 0 % = farba úplne zmizne, 100 % = ostane celá viditeľná.
+	float arsK = 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.0001, arsDist );
+	float arsAlpha = 1.0 - arsAmt * arsK;
 	// Potlačenie presvitania: okraje, ktoré nesú odtieň odstraňovanej farby, sa odfarbia.
-	float arsSp = ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.15, arsDist ) ) * arsSpill;
+	// Ponechaná (viditeľná) časť farby sa neodfarbuje, aby zelená ostala zelenou.
+	float arsSp = ( 1.0 - smoothstep( arsTol, arsTol + arsSoft + 0.15, arsDist ) ) * arsSpill * mix( 1.0, arsAmt, arsK );
 	// Ďalšie farby, každá s vlastnou toleranciou, mäkkosťou a presvitom.
 	for ( int i = 0; i < 3; i++ ) {
 		if ( float( i ) < arsCount ) {
 			vec3 arsE = arsY - arsYCC( arsKeys[ i ] );
 			arsE.x *= 0.5;
 			float arsDi = length( arsE );
-			arsAlpha = min( arsAlpha, 1.0 - arsKAmt[ i ] * ( 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.0001, arsDi ) ) );
-			arsSp = max( arsSp, ( 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.15, arsDi ) ) * arsKSpill[ i ] );
+			float arsKi = 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.0001, arsDi );
+			arsAlpha = min( arsAlpha, 1.0 - arsKAmt[ i ] * arsKi );
+			arsSp = max( arsSp, ( 1.0 - smoothstep( arsKTol[ i ], arsKTol[ i ] + arsKSoft[ i ] + 0.15, arsDi ) ) * arsKSpill[ i ] * mix( 1.0, arsKAmt[ i ], arsKi ) );
 		}
 	}
 	float arsLum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -93,8 +96,8 @@ function toUniformValues(opts) {
 		arsTol: (Number(o.tol) / 100) * 0.6,
 		arsSoft: (Number(o.soft) / 100) * 0.3,
 		arsSpill: Number(o.spill) / 100,
-		arsAmt: Number(o.alpha ?? 100) / 100,
-		arsKAmt: [0, 1, 2].map((i) => Number(at(i).alpha) / 100),
+		arsAmt: 1 - Number(o.show ?? 0) / 100,
+		arsKAmt: [0, 1, 2].map((i) => 1 - Number(at(i).show) / 100),
 		arsKTol: [0, 1, 2].map((i) => (Number(at(i).tol) / 100) * 0.6),
 		arsKSoft: [0, 1, 2].map((i) => (Number(at(i).soft) / 100) * 0.3),
 		arsKSpill: [0, 1, 2].map((i) => Number(at(i).spill) / 100),

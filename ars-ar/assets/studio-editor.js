@@ -357,15 +357,15 @@ function init(form) {
 		const box = q('[data-extra]');
 		if (box.children.length !== extra.length) {
 			const sl = (i, k, t) => `<label>${t} <output data-extra-out="${k}" data-i="${i}"></output><input type="range" min="0" max="100" data-extra-f="${k}" data-i="${i}"></label>`;
-			box.innerHTML = extra.map((c, i) => `<div class="bx-key"><div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>${sl(i, 'alpha', 'Priehľadnosť')}${sl(i, 'tol', 'Tolerancia')}${sl(i, 'soft', 'Mäkkosť okraja')}${sl(i, 'spill', 'Potlačiť presvit farby')}</div>`).join('');
+			box.innerHTML = extra.map((c, i) => `<div class="bx-key"><div class="bx-colorrow"><input type="color" data-extra-color="${i}"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="${i + 1}" title="Kvapkadlo">${icon('pipette')}</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="remove-color" data-slot="${i + 1}" title="Odstrániť farbu">${icon('trash')}</button></div>${sl(i, 'show', 'Priehľadnosť')}${sl(i, 'tol', 'Tolerancia')}${sl(i, 'soft', 'Mäkkosť okraja')}${sl(i, 'spill', 'Potlačiť presvit farby')}</div>`).join('');
 		}
 		extra.forEach((c, i) => {
 			set(q(`[data-extra-color="${i}"]`), c.color);
-			['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
+			['show', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-extra-f="${k}"][data-i="${i}"]`), c[k]); q(`[data-extra-out="${k}"][data-i="${i}"]`).textContent = c[k]; });
 		});
 		q('[data-main-key]').hidden = !!l.chroma.removed;
 		q('[data-act="add-color"]').hidden = !l.chroma.removed && extra.length >= 3;
-		['alpha', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
+		['show', 'tol', 'soft', 'spill'].forEach((k) => { set(q(`[data-c="${k}"]`), l.chroma[k]); q(`[data-out="${k}"]`).textContent = l.chroma[k]; });
 		set(q('[data-l="sound"]'), l.sound);
 		set(q('[data-l="loop"]'), l.loop);
 		set(q('[data-l="fade"]'), l.fade);
@@ -560,7 +560,7 @@ function init(form) {
 			if (l && l.chroma.removed) {
 				// Všetky farby boli zmazané: nová farba sa stane hlavnou.
 				pushUndo();
-				Object.assign(l.chroma, { removed: false, on: true, color: '#ffffff' });
+				Object.assign(l.chroma, { removed: false, on: true, color: '#ffffff', show: 0 });
 				syncLayer(l);
 				save();
 				fillPanel();
@@ -568,7 +568,7 @@ function init(form) {
 				setPicking(true);
 			} else if (l && (l.chroma.extra || []).length < 3) {
 				pushUndo();
-				l.chroma.extra = [...(l.chroma.extra || []), normExtra('#ffffff', l.chroma)];
+				l.chroma.extra = [...(l.chroma.extra || []), { ...normExtra('#ffffff', l.chroma), show: 0 }];
 				l.chroma.on = true;
 				syncLayer(l);
 				save();
@@ -586,7 +586,7 @@ function init(form) {
 				else if (ex.length) {
 					// Zmazaná prvá farba: jej miesto zaujme nasledujúca.
 					const [first, ...rest] = ex;
-					Object.assign(l.chroma, { color: first.color, alpha: first.alpha, tol: first.tol, soft: first.soft, spill: first.spill, extra: rest });
+					Object.assign(l.chroma, { color: first.color, show: first.show, tol: first.tol, soft: first.soft, spill: first.spill, extra: rest });
 				} else Object.assign(l.chroma, { on: false, removed: true });
 				if (picking) setPicking(false);
 				syncLayer(l);
@@ -889,8 +889,9 @@ function init(form) {
 			const color = sampleLayer(l, hit.uv);
 			if (!color) return;
 			pushUndo();
-			if (pickSlot > 0 && l.chroma.extra && l.chroma.extra.length >= pickSlot) l.chroma.extra[pickSlot - 1].color = color;
-			else l.chroma.color = color;
+			// Vybraná farba hneď zmizne (priehľadnosť 0).
+			if (pickSlot > 0 && l.chroma.extra && l.chroma.extra.length >= pickSlot) Object.assign(l.chroma.extra[pickSlot - 1], { color, show: 0 });
+			else Object.assign(l.chroma, { color, show: 0 });
 			l.chroma.on = true;
 			syncLayer(l);
 			save();

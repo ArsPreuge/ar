@@ -108,7 +108,7 @@ foreach ( get_posts( array( 'post_type' => ARS_AR_CPT, 'post_status' => 'publish
 					<summary>Priehľadnosť</summary>
 					<div class="bx-key" data-main-key>
 						<div class="bx-colorrow"><input type="color" data-c="color"><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="pick-color" data-slot="0" title="Kvapkadlo"><i data-ic="pipette"></i></button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon bx-key-del" data-act="toggle-chroma" title="Odstrániť farbu – zapnúť / vypnúť" data-chroma-eye></button><button type="button" class="bx-btn bx-btn--ghost bx-btn--icon" data-act="remove-color" data-slot="0" title="Zmazať farbu"><i data-ic="trash"></i></button></div>
-						<label>Priehľadnosť <output data-out="alpha"></output><input type="range" min="0" max="100" data-c="alpha"></label>
+						<label>Priehľadnosť <output data-out="show"></output><input type="range" min="0" max="100" data-c="show"></label>
 						<label>Tolerancia <output data-out="tol"></output><input type="range" min="0" max="100" data-c="tol"></label>
 						<label>Mäkkosť okraja <output data-out="soft"></output><input type="range" min="0" max="100" data-c="soft"></label>
 						<label>Potlačiť presvit farby <output data-out="spill"></output><input type="range" min="0" max="100" data-c="spill"></label>

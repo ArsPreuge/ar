@@ -93,7 +93,7 @@ function ars_ar_sanitize_chroma( $in ) {
 		};
 		$extra[] = array(
 			'color' => $hx,
-			'alpha' => isset( $c['alpha'] ) && is_numeric( $c['alpha'] ) ? max( 0, min( 100, (int) round( $c['alpha'] ) ) ) : $num( 'alpha', 100 ),
+			'show'  => isset( $c['show'] ) && is_numeric( $c['show'] ) ? max( 0, min( 100, (int) round( $c['show'] ) ) ) : $num( 'show', 0 ),
 			'tol'   => $n( 'tol' ),
 			'soft'  => $n( 'soft' ),
 			'spill' => $n( 'spill' ),
@@ -104,7 +104,7 @@ function ars_ar_sanitize_chroma( $in ) {
 		'removed' => ! empty( $in['removed'] ), // všetky farby zmazané košom
 		'color' => $color ? $color : '#00b140',
 		'extra' => $extra,
-		'alpha' => $num( 'alpha', 100 ),
+		'show'  => $num( 'show', 0 ), // 0 = farba zmizne, 100 = ostane viditeľná
 		'tol'   => $num( 'tol', 18 ),
 		'soft'  => $num( 'soft', 10 ),
 		'spill' => $num( 'spill', 50 ),
