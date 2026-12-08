@@ -261,3 +261,5 @@ body.is-dragging .st-tile { opacity: .85; }
 .st-head h1.st-sub span { font-size: 16px; }
 .st-head h1.st-sub, .st-head h2.st-sub { font-size: 20px; font-weight: 700; }
 .st-date { padding-left: 16px; }
+.st-tile { background: rgba(255,255,255,.55); }
+.st-tile__body { backdrop-filter: blur(6px); border-radius: 0 0 14px 14px; }
