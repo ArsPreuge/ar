@@ -11,7 +11,7 @@ export const CHROMA_MAX_EXTRA = 3;
 export function normExtra(c, base) {
 	const b = { ...CHROMA_DEFAULTS, ...(base || {}) };
 	const o = typeof c === 'string' ? { color: c } : { ...(c || {}) };
-	return { color: o.color || '#ffffff', show: o.show ?? b.show, tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
+	return { color: o.color || '#ffffff', hide: !!o.hide, show: o.show ?? b.show, tol: o.tol ?? b.tol, soft: o.soft ?? b.soft, spill: o.spill ?? b.spill };
 }
 
 export function hexToRgb(hex) {
@@ -95,12 +95,13 @@ function toUniformValues(opts) {
 		arsOn: o.on ? 1 : 0,
 		arsTol: (Number(o.tol) / 100) * 0.6,
 		arsSoft: (Number(o.soft) / 100) * 0.3,
-		arsSpill: Number(o.spill) / 100,
-		arsAmt: 1 - Number(o.show ?? 0) / 100,
-		arsKAmt: [0, 1, 2].map((i) => 1 - Number(at(i).show) / 100),
+		arsSpill: o.hide ? 0 : Number(o.spill) / 100,
+		// Farba vypnutá okom nemá žiadny účinok.
+		arsAmt: o.hide ? 0 : 1 - Number(o.show ?? 0) / 100,
+		arsKAmt: [0, 1, 2].map((i) => (at(i).hide ? 0 : 1 - Number(at(i).show) / 100)),
 		arsKTol: [0, 1, 2].map((i) => (Number(at(i).tol) / 100) * 0.6),
 		arsKSoft: [0, 1, 2].map((i) => (Number(at(i).soft) / 100) * 0.3),
-		arsKSpill: [0, 1, 2].map((i) => Number(at(i).spill) / 100),
+		arsKSpill: [0, 1, 2].map((i) => (at(i).hide ? 0 : Number(at(i).spill) / 100)),
 	};
 }
 

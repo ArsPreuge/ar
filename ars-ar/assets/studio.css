@@ -313,12 +313,16 @@ body.is-dragging .st-tile { opacity: .85; }
 .bx-item .bx-item__thumb .bx-ic { width: 16px; height: 16px; }
 
 /* Priehľadnosť: ďalšie farby a priehľadnosť vrstvy */
-.bx-key { border: 1px solid #e3e3de; border-radius: 10px; padding: 10px 12px 4px; margin: 10px 0; }
-.bx-key .bx-colorrow { margin-bottom: 6px; }
+.bx-key { border: 1px solid #e3e3de; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.bx-key-body { display: none; padding-top: 8px; }
+.bx-key.is-open .bx-key-body { display: block; }
+.bx-key.is-off input[type=color] { opacity: .35; }
+.bx-key-more { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--ink); display: flex; }
+.bx-key-more .bx-ic { width: 18px; height: 18px; transition: transform .15s; }
+.bx-key.is-open .bx-key-more .bx-ic { transform: rotate(180deg); }
 .bx-key-del { margin-left: auto !important; }
 .bx-btn--icon { flex: none; width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .bx-btn--icon .bx-ic { width: 16px; height: 16px; }
 .bx-btn--small { margin: 8px 0 4px; font-size: 13px; padding: 6px 10px; }
 .bx-sl--wide { grid-template-columns: 62px 1fr 28px 10px; margin-bottom: 10px; }
 .bx-sl output { text-align: right; color: var(--ink); }
-.is-chroma-off .bx-key > label, .is-chroma-off [data-extra] { opacity: .4; }
